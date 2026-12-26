@@ -98,7 +98,8 @@ async function main() {
     // Slow initial connections and blocked WebSockets are common on mobile networks.
     const mobile = await browser.newContext({ viewport: { width: 390, height: 844 },
       isMobile: true, hasTouch: true, serviceWorkers: 'block' });
-    await mobile.routeWebSocket('**/*', ws => ws.close());
+    let websocketAttempts = 0;
+    await mobile.routeWebSocket('**/*', ws => { websocketAttempts++; ws.close(); });
     let delayed = false;
     await mobile.route('**/socket.io/**', async route => {
       const request = route.request();
@@ -114,6 +115,12 @@ async function main() {
     await mobilePage.locator('#roomCreate').click();
     await mobilePage.locator('#roomActive').waitFor({ state: 'visible', timeout: 30000 });
     assert(delayed, 'Slow polling connection was not exercised');
+    // Allow an upgrade attempt to occur before checking the room remains usable.
+    await mobilePage.waitForTimeout(6000);
+    await mobilePage.locator('#roomText').fill('Mobile polling check');
+    await mobilePage.locator('#roomChatForm button').click();
+    await mobilePage.locator('#roomMessages').getByText('Mobile polling check').waitFor();
+    assert.equal(websocketAttempts, 0, 'Mobile polling should not attempt a WebSocket upgrade');
     await mobilePage.locator('#roomLeave').click();
     await mobile.close();
     console.log('Slow mobile connection with WebSockets blocked passed');
