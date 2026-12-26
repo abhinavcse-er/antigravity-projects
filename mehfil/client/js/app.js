@@ -320,7 +320,13 @@
         const mInfo = state.moodData[mood];
         if ($("moodTitle")) $("moodTitle").textContent = mInfo.title;
         if ($("moodQuote")) $("moodQuote").textContent = mInfo.quote;
-        if ($("moodAction")) $("moodAction").innerHTML = `${mInfo.action} <i class="fa-solid fa-arrow-right"></i>`;
+        if ($("moodAction")) {
+            const arrow = document.createElement("i");
+            arrow.className = "fa-solid fa-arrow-right";
+            arrow.setAttribute("aria-hidden", "true");
+            const label = mInfo.title.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
+            $("moodAction").replaceChildren(document.createTextNode(`Explore ${label} `), arrow);
+        }
 
         // Notify backend of mood change via WebSockets
         MehfilSocket.setMood(mood);
@@ -841,6 +847,10 @@
         document.querySelectorAll("a[href='#explore']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("exploreModal"); loadExploreSongs(); }));
         document.querySelectorAll("a[href='#requests']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("requestsModal"); loadRequests(); }));
         document.querySelectorAll("a[href='#community']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("communityModal"); startCommunityPolling(); loadCommunityMessages(); }));
+        document.querySelector(".together-action")?.addEventListener("click", () => {
+            const panel = document.getElementById("roomPanel");
+            if (panel) panel.open = true;
+        });
         document.querySelectorAll("a[href='#favorites']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("favoritesModal"); loadMusicLibrary(); }));
         const viewAllRecent = $("viewAllRecent");
         if (viewAllRecent) {
