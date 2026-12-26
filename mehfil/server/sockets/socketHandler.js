@@ -53,6 +53,7 @@ function setupSockets(io) {
 
     socket.on('community:message', async (data = {}) => {
       if (!allowSocketEvent(socket, 'community:message', 5)) return;
+      if (!data || typeof data !== 'object') return;
       const client = presenceService.getClient(socket.id);
       const message = communityService.normalizeCommunityMessage(data, {
         userName: client?.nickname || 'Musafir',
@@ -78,6 +79,7 @@ function setupSockets(io) {
 
     socket.on('community:reaction', (reaction = {}) => {
       if (!allowSocketEvent(socket, 'community:reaction', 12)) return;
+      if (!reaction || typeof reaction !== 'object') return;
       const client = presenceService.getClient(socket.id);
       const allowedReactions = new Set(['❤️', '☕', '🎶', '🌧️', '🥀', '🔥']);
       const value = allowedReactions.has(reaction.type) ? reaction.type : '❤️';
@@ -90,6 +92,7 @@ function setupSockets(io) {
 
     socket.on('request:new', (data = {}) => {
       if (!allowSocketEvent(socket, 'request:new', 3, 60000)) return;
+      if (!data || typeof data !== 'object') return;
       const client = presenceService.getClient(socket.id);
       const songTitle = typeof data.songTitle === 'string' ? data.songTitle.trim().slice(0, 160) : '';
       if (!songTitle) return;

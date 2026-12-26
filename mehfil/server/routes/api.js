@@ -53,6 +53,19 @@ router.get('/health/community-storage', async (req, res) => {
   res.status(health.ok ? 200 : 503).json(health);
 });
 
+router.get('/health/ready', async (req, res) => {
+  const storage = await supabaseCommunity.checkHealth();
+  const localAllowed = process.env.NODE_ENV !== 'production' || process.env.ALLOW_LOCAL_COMMUNITY_STORAGE === 'true';
+  const local = db.getStorageStatus();
+  const localPersistent = process.env.NODE_ENV !== 'production' ||
+    (local.engine === 'sqlite' && local.configured && local.writable) ||
+    process.env.ALLOW_EPHEMERAL_LOCAL_DB === 'true';
+  const ready = storage.ok && (storage.mode !== 'sqlite' || localAllowed) && localPersistent;
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(ready ? 200 : 503).json({ ready, storage: storage.mode,
+    ...(!localPersistent ? { reason: 'persistent_local_database_required' } : {}) });
+});
+
 
 function schedulePresenceBroadcast(io) {
   if (!io || presenceBroadcastTimer) return;

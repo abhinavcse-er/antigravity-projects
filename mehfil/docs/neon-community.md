@@ -25,6 +25,30 @@ Only community and room chat use Neon. Catalog, favorites, playlists and
 listening history retain their existing SQLite storage. Active room playback
 and membership remain in one Socket.IO process.
 
+## Production checklist
+
+1. Claim the Neon project into your organization. Claiming rotates the
+   connection string. Copy the new pooled URL from Neon into the server's
+   `NEON_DATABASE_URL` secret environment variable.
+2. Run `npm ci`, `npm run db:neon:init` and `npm run db:neon:check` with that
+   secret configured. Schema initialization is idempotent.
+3. Mount a persistent disk and set `DB_PATH` to a writable file on it. This
+   protects favorites, playlists and listening history across restarts.
+   Readiness checks the configured path and SQLite engine, but cannot verify
+   that the underlying disk survives redeploys.
+4. Set `NODE_ENV=production` and `CORS_ORIGIN` to the comma-separated HTTPS
+   origins of the deployed frontend and backend. Run one backend instance
+   for room synchronization.
+5. Run `npm test`. With a dedicated test Neon database configured, run
+   `npm run test:production` for a production-mode two-client smoke test.
+   It writes and removes its own room test message.
+6. Check `/api/health/ready` after deployment. Monitor Neon usage and back up
+   both Neon and the local SQLite database.
+
+The browser identity used for community edits is anonymous and stored locally.
+It does not provide account recovery or verified user authentication.
+Avoid enabling the ephemeral-storage overrides for production data.
+
 Neon Free has usage limits. Review [current limits](https://neon.com/docs/introduction/plans)
 and monitor usage. Claimable projects expire unless transferred to an owned
 Neon organization. Claim the project before using it for production data.

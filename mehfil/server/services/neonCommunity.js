@@ -1,9 +1,8 @@
 'use strict';
-const { Pool } = require('pg');
+const { createNeonPool } = require('./neonPool');
 
-function createNeonCommunity(connectionString) {
-  const pool = new Pool({ connectionString, max: 4, connectionTimeoutMillis: 8000,
-    idleTimeoutMillis: 10000, allowExitOnIdle: true });
+function createNeonCommunity(connectionString, options = {}) {
+  const pool = options.pool || createNeonPool(connectionString);
   const one = async (sql, params) => (await pool.query(sql, params)).rows[0] || null;
   const message = row => row && ({
     id: Number(row.id), userName: row.user_name, userAvatar: row.user_avatar, mood: row.mood,

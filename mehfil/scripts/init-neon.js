@@ -2,12 +2,12 @@
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-const { Pool } = require('pg');
+const { createNeonPool } = require('../server/services/neonPool');
 if (!process.env.NEON_DATABASE_URL) {
   console.error('Set NEON_DATABASE_URL before initializing Neon.');
   process.exit(1);
 }
-const pool = new Pool({ connectionString: process.env.NEON_DATABASE_URL, connectionTimeoutMillis: 10000 });
+const pool = createNeonPool(process.env.NEON_DATABASE_URL);
 (async () => {
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, '../neon/schema.sql'), 'utf8'));

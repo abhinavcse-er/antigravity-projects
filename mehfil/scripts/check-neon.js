@@ -1,14 +1,14 @@
 'use strict';
 require('dotenv').config();
 const crypto = require('crypto');
-const { Pool } = require('pg');
+const { createNeonPool } = require('../server/services/neonPool');
 const { createNeonCommunity } = require('../server/services/neonCommunity');
 if (!process.env.NEON_DATABASE_URL) {
   console.error('Set NEON_DATABASE_URL before checking Neon.');
   process.exit(1);
 }
 const store = createNeonCommunity(process.env.NEON_DATABASE_URL);
-const cleanupPool = new Pool({ connectionString: process.env.NEON_DATABASE_URL, connectionTimeoutMillis: 10000 });
+const cleanupPool = createNeonPool(process.env.NEON_DATABASE_URL);
 const owner = 'healthcheck_' + crypto.randomUUID();
 (async () => {
   let id, roomMessageId;

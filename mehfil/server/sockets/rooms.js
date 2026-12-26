@@ -32,7 +32,8 @@ function createRoomManager({ getSong = id => db.getSongById(id), defaultSong = (
     socket.to('room:' + code).emit('room:state', snapshot(room));
   }
   function attach(io, socket) {
-    let lastCreate = -Infinity, chatTimes = [];
+    let lastCreate = -Infinity, chatTimes = [], controlTimes = [];
+    const object = value => value && typeof value === 'object' ? value : {};
     const publish = room => io.to('room:' + room.code).emit('room:state', snapshot(room));
     const reply = (ack, value) => { if (typeof ack === 'function') ack(value); };
     function allowEntry() {
@@ -57,6 +58,7 @@ function createRoomManager({ getSong = id => db.getSongById(id), defaultSong = (
       } catch { socket.emit('room:notice', 'Room chat history is temporarily unavailable.'); }
     }
     socket.on('room:create', async (data = {}, ack) => {
+      data = object(data);
       if (!allowEntry()) return reply(ack, { error: 'Too many room attempts. Try again later.' });
       if (now() - lastCreate < 3000 || rooms.size >= 1000) return reply(ack, { error: 'Please try again shortly' });
       lastCreate = now();
@@ -69,6 +71,7 @@ function createRoomManager({ getSong = id => db.getSongById(id), defaultSong = (
       rooms.set(code, room); await enter(room, ack);
     });
     socket.on('room:join', async (data = {}, ack) => {
+      data = object(data);
       if (!allowEntry()) return reply(ack, { error: 'Too many room attempts. Try again later.' });
       const code = String(data.code || '').trim().toUpperCase();
       const room = /^[A-F0-9]{8}$/.test(code) && rooms.get(code);
@@ -76,8 +79,12 @@ function createRoomManager({ getSong = id => db.getSongById(id), defaultSong = (
       await enter(room, ack);
     });
     socket.on('room:control', (data = {}, ack) => {
+      data = object(data);
       const room = rooms.get(membership.get(socket.id));
       if (!room || room.hostId !== socket.id) return reply(ack, { error: 'Only the room host can control playback' });
+      controlTimes = controlTimes.filter(t => now() - t < 10000);
+      if (controlTimes.length >= 12) return reply(ack, { error: 'Please slow down' });
+      controlTimes.push(now());
       if (data.songId != null) {
         const song = findSong(data.songId);
         if (!song) return reply(ack, { error: 'Unknown track' });
@@ -95,9 +102,11 @@ function createRoomManager({ getSong = id => db.getSongById(id), defaultSong = (
       room.anchor = now(); room.touched = now(); publish(room); reply(ack, { ok: true });
     });
     socket.on('room:message', async (data = {}, ack) => {
+      data = object(data);
       const room = rooms.get(membership.get(socket.id));
-      const text = String(typeof data.text === 'string' ? data.text : '').replace(/\u0000/g, '').trim().slice(0, 1000);
-      const name = String(typeof data.name === 'string' ? data.name : '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32) || 'Musafir';
+      const clean = value => (typeof value === 'string' ? value : '').toWellFormed().replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+      const text = Array.from(clean(data.text)).slice(0, 1000).join('');
+      const name = Array.from(clean(data.name)).slice(0, 32).join('') || 'Musafir';
       if (!room || !text) return reply(ack, { error: 'Join a room and enter a message' });
       chatTimes = chatTimes.filter(t => now() - t < 10000);
       if (chatTimes.length >= 5) return reply(ack, { error: 'Please slow down' });

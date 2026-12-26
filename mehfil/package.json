@@ -7,6 +7,7 @@
   "scripts": {
     "db:neon:init": "node scripts/init-neon.js",
     "db:neon:check": "node scripts/check-neon.js",
+    "test:production": "node scripts/smoke-production.js",
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test"
@@ -33,5 +34,8 @@
   },
   "devDependencies": {
     "socket.io-client": "4.8.1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

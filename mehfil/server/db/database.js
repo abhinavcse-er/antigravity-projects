@@ -290,6 +290,12 @@ function persistJsonStore() {
 
 // API methods
 const dbApi = {
+  getStorageStatus: () => {
+    let writable = false;
+    try { fs.accessSync(path.dirname(dbFilePath), fs.constants.W_OK); writable = true; } catch {}
+    return { engine: isNativeSqlite ? 'sqlite' : 'json',
+      configured: Boolean(process.env.DB_PATH) && dbFilePath === requestedDbFilePath, writable };
+  },
   getSongs: ({ mood, search, limit = 50 }) => {
     if (isNativeSqlite) {
       let query = 'SELECT * FROM songs WHERE 1=1';

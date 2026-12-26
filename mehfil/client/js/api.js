@@ -14,7 +14,8 @@ const MehfilAPI = (function () {
 
     let userId = localStorage.getItem("mehfil_user_id");
     if (!userId) {
-        userId = "user_" + Math.random().toString(36).substring(2, 10);
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        userId = "user_" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
         localStorage.setItem("mehfil_user_id", userId);
     }
 
