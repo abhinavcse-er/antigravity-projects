@@ -4,7 +4,7 @@
    ========================================================= */
 "use strict";
 
-const CACHE_NAME = "mehfil-shell-v3";
+const CACHE_NAME = "mehfil-shell-v4";
 const APP_SHELL = [
     "/",
     "/index.html",
@@ -12,6 +12,13 @@ const APP_SHELL = [
     "/css/style.css",
     "/css/modals.css",
     "/css/lounge.css",
+    "/vendor/fontawesome/css/fontawesome.min.css",
+    "/vendor/fontawesome/css/solid.min.css",
+    "/vendor/fontawesome/css/regular.min.css",
+    "/vendor/fontawesome/css/brands.min.css",
+    "/vendor/fontawesome/webfonts/fa-solid-900.woff2",
+    "/vendor/fontawesome/webfonts/fa-regular-400.woff2",
+    "/vendor/fontawesome/webfonts/fa-brands-400.woff2",
     "/js/api.js",
     "/js/socket.js",
     "/js/player.js",

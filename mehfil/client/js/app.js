@@ -775,6 +775,13 @@
     ===================================================== */
     function attachRadioModeToggle() {
         const badge = $("radioModeBadge");
+        const menuButton = $("radioModeMenu");
+        if (menuButton && badge) {
+            menuButton.addEventListener("click", () => {
+                badge.click();
+                $("closeMenu")?.click();
+            });
+        }
         if (badge) {
             badge.addEventListener("click", async () => {
                 personalRadioRequestVersion++;
@@ -798,6 +805,11 @@
 
     function updateRadioBadgeUI() {
         const badge = $("radioModeBadge");
+        const menuButton = $("radioModeMenu");
+        if (menuButton) {
+            menuButton.setAttribute("aria-pressed", String(state.isRadioSyncMode));
+            menuButton.querySelector("span").textContent = state.isRadioSyncMode ? "Leave live radio" : "Join live radio";
+        }
         if (!badge) return;
         badge.classList.toggle("active-radio", state.isRadioSyncMode);
         const text = badge.querySelector(".mode-text");

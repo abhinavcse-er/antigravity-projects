@@ -26,6 +26,22 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install dependencies
+        run: npm ci
+        working-directory: mehfil
+
       - name: Run smoke tests
         run: npm test
+        working-directory: mehfil
+
+      - name: Audit dependencies
+        run: npm audit
+        working-directory: mehfil
+
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+        working-directory: mehfil
+
+      - name: Check responsive layouts and room interactions
+        run: npm run test:responsive
         working-directory: mehfil

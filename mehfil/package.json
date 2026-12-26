@@ -10,7 +10,8 @@
     "test:production": "node scripts/smoke-production.js",
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:responsive": "node scripts/responsive-check.js"
   },
   "keywords": [
     "mehfil",
@@ -33,6 +34,7 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
+    "playwright": "1.66.1",
     "socket.io-client": "4.8.1"
   },
   "engines": {
