@@ -776,6 +776,8 @@
     function attachRadioModeToggle() {
         const badge = $("radioModeBadge");
         const menuButton = $("radioModeMenu");
+        const cardButton = $("radioCardMode");
+        if (cardButton && badge) cardButton.addEventListener("click", () => badge.click());
         if (menuButton && badge) {
             menuButton.addEventListener("click", () => {
                 badge.click();
@@ -806,6 +808,12 @@
     function updateRadioBadgeUI() {
         const badge = $("radioModeBadge");
         const menuButton = $("radioModeMenu");
+        const cardButton = $("radioCardMode");
+        if (cardButton) {
+            cardButton.setAttribute("aria-pressed", String(state.isRadioSyncMode));
+            cardButton.querySelector("strong").textContent = state.isRadioSyncMode ? "Live radio sync" : "Solo lounge";
+            cardButton.querySelector("small").textContent = state.isRadioSyncMode ? "Tap to return to solo listening" : "Join synchronized live radio";
+        }
         if (menuButton) {
             menuButton.setAttribute("aria-pressed", String(state.isRadioSyncMode));
             menuButton.querySelector("span").textContent = state.isRadioSyncMode ? "Leave live radio" : "Join live radio";

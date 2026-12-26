@@ -69,7 +69,7 @@ test("service worker references existing app-shell assets and bypasses live endp
     const assets = [...block[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
     assert.ok(assets.length >= 10, "Expected the complete MEHFIL app shell");
     for (const asset of assets) {
-        const localPath = path.join(clientRoot, asset.replace(/^\//, ""));
+        const localPath = path.join(clientRoot, asset.replace(/^\//, "").split("?")[0]);
         assert.ok(fs.existsSync(localPath), "Missing service-worker asset: " + asset);
     }
 
