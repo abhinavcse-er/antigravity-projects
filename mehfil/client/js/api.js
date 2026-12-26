@@ -6,7 +6,8 @@
 const MehfilAPI = (function () {
     "use strict";
 
-    const BASE_URL = "https://mehfil-backend-ing6.onrender.com/api";
+    const BASE_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        ? window.location.origin + "/api" : "https://mehfil-backend-ing6.onrender.com/api";
     const CACHE_LIMIT = 80;
     const GET_CACHE = new Map();
     const IN_FLIGHT = new Map();
@@ -173,3 +174,5 @@ const MehfilAPI = (function () {
         )
     };
 })();
+
+window.MehfilAPI = MehfilAPI;

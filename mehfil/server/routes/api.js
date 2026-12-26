@@ -47,6 +47,12 @@ const heartbeatLimiter = createRateLimiter({ windowMs: 60000, max: 6, ipMultipli
 const validMoods = new Set(['love', 'dard', 'sukoon', 'safar', 'happy', 'late-night']);
 const validClientId = value => /^[a-zA-Z0-9_-]{6,100}$/.test(String(value || ''));
 
+router.get('/health/community-storage', async (req, res) => {
+  const health = await supabaseCommunity.checkHealth();
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(health.ok ? 200 : 503).json(health);
+});
+
 
 function schedulePresenceBroadcast(io) {
   if (!io || presenceBroadcastTimer) return;

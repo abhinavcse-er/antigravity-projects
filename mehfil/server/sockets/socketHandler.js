@@ -2,6 +2,8 @@ const presenceService = require('../services/presenceService');
 const radioService = require('../services/radioService');
 const db = require('../db/database');
 const communityService = require('../services/communityService');
+const supabaseCommunity = require('../services/supabaseCommunity');
+const { attachRooms } = require('./rooms');
 
 let presenceBroadcastTimer = null;
 const socketEventWindows = new Map();
@@ -47,7 +49,9 @@ function setupSockets(io) {
       if (updated) schedulePresenceBroadcast(io);
     });
 
-    socket.on('community:message', (data = {}) => {
+    attachRooms(io, socket);
+
+    socket.on('community:message', async (data = {}) => {
       if (!allowSocketEvent(socket, 'community:message', 5)) return;
       const client = presenceService.getClient(socket.id);
       const message = communityService.normalizeCommunityMessage(data, {
@@ -60,7 +64,9 @@ function setupSockets(io) {
       const ownerId = String(socket.handshake.auth?.userId || '').trim();
       if (!/^[a-zA-Z0-9_-]{6,100}$/.test(ownerId)) return;
       try {
-        const newMsg = db.addCommunityMessage({ ...message, ownerId });
+        const newMsg = supabaseCommunity.enabled
+          ? await supabaseCommunity.addMessage({ ...message, ownerId })
+          : db.addCommunityMessage({ ...message, ownerId });
         if (newMsg) {
           const { ownerId: privateOwnerId, ...publicMessage } = newMsg;
           io.emit('community:message', publicMessage);

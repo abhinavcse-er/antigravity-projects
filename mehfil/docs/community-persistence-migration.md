@@ -12,6 +12,32 @@ redeploy as part of preparation.
 
 ## What moves to Supabase
 
+Room chat also uses Supabase when configured. Active room membership and
+playback state live in the Socket.IO server process. Run a single backend
+instance for rooms until a shared state adapter is added.
+
+## Listening rooms
+
+Open Community → Listen together · Rooms. Create a room and share its code,
+or enter a code to join. The host selects tracks and controls playback.
+When the host leaves, the next listener becomes host. Each room has its own
+chat. An empty room expires after five minutes. Browser autoplay restrictions
+may require each listener to press Enable audio.
+
+With Supabase disabled, room chat is kept in memory for the room lifetime.
+With Supabase enabled, room chat is stored in `room_messages`. A room code is
+the access mechanism, so share it only with intended listeners.
+
+## Diagnosing storage failures
+
+Check `GET /api/health/community-storage`. It reports whether the configured
+storage is reachable and distinguishes DNS, credentials/grants and schema
+errors. A DNS error requires the exact project URL from Supabase's project
+settings. Set the matching server secret in Render and apply the current
+`supabase/community_schema.sql` to that project. The script is idempotent and
+does not delete existing messages. Verify the health endpoint after deployment.
+Never copy the service-role secret into browser code or GitHub.
+
 When both server environment variables are configured, these community
 operations use Supabase:
 

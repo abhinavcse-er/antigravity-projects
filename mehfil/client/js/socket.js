@@ -6,7 +6,8 @@
 const MehfilSocket = (function () {
     "use strict";
 
-    const BACKEND_URL = "https://mehfil-backend-ing6.onrender.com";
+    const BACKEND_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        ? window.location.origin : "https://mehfil-backend-ing6.onrender.com";
     const API_URL = BACKEND_URL + "/api";
     const HEARTBEAT_INTERVAL = 25000;
     const VALID_MOODS = new Set(["love", "dard", "sukoon", "safar", "happy", "late-night"]);
@@ -110,6 +111,7 @@ const MehfilSocket = (function () {
             const liveBadge = document.querySelector(".header-live");
             if (liveBadge) liveBadge.title = "Live audience connected and syncing";
             sendHeartbeat();
+            if (typeof window.onMehfilRoomReconnect === "function") window.onMehfilRoomReconnect();
             if (window.MehfilAPI?.clearCache) window.MehfilAPI.clearCache();
             if (typeof window.onCommunitySocketReconnected === "function") {
                 window.onCommunitySocketReconnected();
@@ -186,8 +188,15 @@ const MehfilSocket = (function () {
             }
         });
 
+        ["state", "history", "message", "notice"].forEach(type => {
+            socket.on("room:" + type, payload => {
+                if (typeof window.onMehfilRoomEvent === "function") window.onMehfilRoomEvent(type, payload, socket.id);
+            });
+        });
+
         socket.on("disconnect", (reason) => {
             isConnected = false;
+            if (typeof window.onMehfilRoomDisconnect === "function") window.onMehfilRoomDisconnect();
             const liveBadge = document.querySelector(".header-live");
             if (liveBadge) liveBadge.title = "Realtime reconnecting; live count continues through HTTP heartbeat";
             console.warn("[SOCKET] Disconnected from MEHFIL backend:", reason);
@@ -253,6 +262,16 @@ const MehfilSocket = (function () {
         init,
         getCurrentUser: () => currentUser,
         isConnected: () => isConnected,
+        getSocketId: () => socket?.id || null,
+        roomRequest: (event, data = {}) => new Promise((resolve, reject) => {
+            if (!socket?.connected) return reject(new Error("Connection unavailable. Reconnect and try again."));
+            socket.timeout(12000).emit("room:" + event, data, (error, result) => {
+                if (error) return reject(new Error("Room request timed out."));
+                if (result?.error) return reject(new Error(result.error));
+                resolve(result);
+            });
+        }),
+        roomLeave: () => { if (socket?.connected) socket.emit("room:leave"); },
 
         setMood: (mood) => {
             currentMood = VALID_MOODS.has(mood) ? mood : "love";

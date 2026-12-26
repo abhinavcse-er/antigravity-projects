@@ -618,6 +618,42 @@
                 <button class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
+                  <details class="room-panel" id="roomPanel">
+                      <summary>Listen together · Rooms</summary>
+                      <p>Create a room or join with a code to listen and chat together.</p>
+                      <div id="roomLobby">
+                          <button type="button" id="roomCreate" class="send-msg-btn">Create room</button>
+                          <form id="roomJoinForm" class="room-row">
+                              <input id="roomCode" class="form-control" placeholder="8-character room code" maxlength="8" aria-label="Room code" required>
+                              <button class="send-msg-btn" type="submit">Join</button>
+                          </form>
+                      </div>
+                      <div id="roomActive" hidden>
+                          <p id="roomInfo" role="status"></p>
+                          <p id="roomTrack"></p>
+                          <div class="room-row">
+                              <button type="button" id="roomAudio" class="send-msg-btn">Enable audio</button>
+                              <button type="button" id="roomLeave" class="send-msg-btn">Leave</button>
+                          </div>
+                          <div id="roomHostControls" hidden>
+                              <div class="room-row">
+                                  <button type="button" id="roomPlay" class="send-msg-btn">Play</button>
+                                  <button type="button" id="roomPause" class="send-msg-btn">Pause</button>
+                              </div>
+                              <label>Seek (seconds) <input id="roomSeek" type="range" min="0" max="240" value="0"></label>
+                              <div class="room-row">
+                                  <select id="roomSong" class="form-control" aria-label="Choose next room track"></select>
+                                  <button type="button" id="roomChange" class="send-msg-btn">Change</button>
+                              </div>
+                          </div>
+                          <div id="roomMessages" class="room-messages" role="log" aria-live="polite" aria-label="Room chat"></div>
+                          <form id="roomChatForm" class="room-row">
+                              <input id="roomText" class="form-control" placeholder="Message this room" maxlength="1000" required aria-label="Room message">
+                              <button class="send-msg-btn" type="submit">Send</button>
+                          </form>
+                      </div>
+                      <p id="roomStatus" role="status" aria-live="polite"></p>
+                  </details>
                 <div class="community-chat-wrap">
                     <div class="community-live-note">
                         <span class="community-live-dot" aria-hidden="true"></span>
@@ -767,6 +803,7 @@
     <script src="js/player.js"></script>
     <script src="js/visualizer.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/rooms.js"></script>
     <script src="js/pwa.js"></script>
 
 </body>

@@ -494,6 +494,15 @@
     height: 480px;
 }
 
+.room-panel { margin-bottom: 14px; padding: 12px; border: 1px solid var(--border, #51405a); border-radius: 12px; }
+.room-panel summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.room-panel p { margin: 8px 0; color: var(--muted); font-size: 13px; }
+.room-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.room-row .form-control { min-width: 0; flex: 1; }
+.room-messages { max-height: 150px; overflow-y: auto; display: grid; gap: 6px; }
+.room-messages p { margin: 0; overflow-wrap: anywhere; }
+.room-panel [hidden] { display: none !important; }
+
 .community-messages-stream {
     flex: 1;
     overflow-y: auto;
