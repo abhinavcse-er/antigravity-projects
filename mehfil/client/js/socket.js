@@ -100,6 +100,8 @@ const MehfilSocket = (function () {
             // Polling connects on mobile networks that block WebSocket upgrades.
             transports: ["polling", "websocket"],
             tryAllTransports: true,
+            // Avoid upgrade failures on mobile proxies after polling has connected.
+            upgrade: !(navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)),
             reconnection: true,
             reconnectionAttempts: Infinity,
             reconnectionDelay: 1000,
