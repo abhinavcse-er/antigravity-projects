@@ -4,13 +4,14 @@
    ========================================================= */
 "use strict";
 
-const CACHE_NAME = "mehfil-shell-v2";
+const CACHE_NAME = "mehfil-shell-v3";
 const APP_SHELL = [
     "/",
     "/index.html",
     "/manifest.webmanifest",
     "/css/style.css",
     "/css/modals.css",
+    "/css/lounge.css",
     "/js/api.js",
     "/js/socket.js",
     "/js/player.js",
