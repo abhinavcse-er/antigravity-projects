@@ -267,3 +267,102 @@ body :focus-visible { outline: 2px solid #c9b6ff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* Keep the lounge grid within its columns at every breakpoint. */
+body .app .right-sidebar { grid-column: auto; min-width: 0; }
+body .app .player-card .album-cover {
+  width: min(100%, 210px); min-width: 0; max-width: 100%;
+  height: auto; aspect-ratio: 1; align-self: center; justify-self: center;
+}
+body .app .track-meta { justify-content: space-between; gap: 6px; }
+body .app .player-controls { flex-wrap: nowrap; }
+body .app .player-controls button { flex: 0 0 auto; }
+body .app .player-controls button i { color: #e2ddec; }
+body .app .player-controls .play-button i { color: #17121d; }
+body .mobile-menu .mobile-radio-mode { display: none; }
+
+@media (min-width: 901px) and (max-width: 1150px) {
+  body .app .main { grid-template-columns: 165px minmax(0, 1fr) 220px; }
+  body .app .player-card {
+    grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+    gap: 12px; padding: 12px;
+  }
+  body .app .player-controls { gap: 4px; justify-content: center; }
+  body .app .player-controls button { width: 30px; height: 30px; }
+  body .app .player-controls .play-button { width: 38px; height: 38px; }
+  body .app .live-panel { padding: 13px; }
+  body .app .mood-sidebar { padding-inline: 8px; }
+}
+
+@media (max-width: 900px) {
+  body .app .mood-sidebar {
+    gap: 7px; padding: 7px; overscroll-behavior-x: contain;
+    scrollbar-width: thin; scrollbar-color: #665777 transparent;
+  }
+  body .app .mood-sidebar .mood-button {
+    flex-direction: row; justify-content: flex-start;
+    min-height: 44px; padding: 6px 10px; gap: 7px;
+  }
+  body .app .mood-sidebar .mood-name { font-size: 12px; }
+  body .app .mood-sidebar .surprise-button,
+  body .app .mood-sidebar .personal-radio-button {
+    flex: 0 0 auto; min-height: 44px; width: auto; padding: 6px 10px;
+  }
+  body .app .mood-intro { text-align: left; }
+  body .mobile-menu .mobile-radio-mode {
+    display: flex; align-items: center; gap: 12px; min-height: 44px;
+    padding: 10px 18px; border: 1px solid var(--lounge-line);
+    border-radius: 12px; background: #292137; color: #f5f2fb;
+    font: 600 15px "DM Sans", system-ui, sans-serif; cursor: pointer;
+  }
+  body .mobile-menu .mobile-radio-mode[aria-pressed="true"] { border-color: var(--accent); }
+  body .app .bottom-player {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    max-width: none; left: 50%; transform: translateX(-50%);
+  }
+  body .app { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body .mehfil-modal-overlay { padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+  body .mehfil-modal { max-height: min(90vh, 90dvh); }
+  body .mehfil-modal .modal-body { min-height: 0; overscroll-behavior: contain; }
+}
+
+@media (max-width: 600px) {
+  body .app .player-card {
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto;
+    gap: 0 12px; padding: 12px;
+    align-items: start;
+  }
+  body .app .player-card .album-cover {
+    grid-column: 1; grid-row: 1 / 4; align-self: center; width: 100%;
+  }
+  body .app .cover-icon { font-size: 18px; }
+  body .app .cover-title { font-size: 13px; }
+  body .app .cover-small { font-size: 6px; }
+  body .app .track-section { display: contents; }
+  body .app .track-meta { grid-column: 2; grid-row: 1; min-width: 0; }
+  body .app .track-meta .favorite-button { width: 36px; height: 36px; flex: 0 0 36px; }
+  body .app .track-section h3 {
+    grid-column: 2; grid-row: 2; margin: 2px 0 0;
+    font-size: 18px; overflow-wrap: anywhere;
+  }
+  body .app .track-section > p {
+    grid-column: 2; grid-row: 3; margin: 2px 0 0;
+    font-size: 13px; overflow-wrap: anywhere;
+  }
+  body .app .progress-container {
+    grid-column: 1 / -1; grid-row: 4; margin: 14px 0 0; width: 100%;
+  }
+  body .app .player-controls {
+    grid-column: 1 / -1; grid-row: 5; justify-content: center;
+    gap: clamp(8px, 3vw, 16px); margin-top: 8px;
+  }
+  body .app .player-controls button { width: 40px; height: 40px; }
+  body .app .player-controls .play-button { width: 46px; height: 46px; }
+  body .app .bottom-player { min-height: 60px; padding: 6px 10px; }
+  body .app .mood-actions .mood-action, body .app .together-action { min-height: 40px; }
+  body .mehfil-modal .modal-header { padding: 14px; gap: 8px; }
+  body .mehfil-modal .modal-body { padding: 14px; }
+  body .room-panel .room-row { flex-wrap: wrap; }
+  body .room-panel .room-row input { flex: 1 1 140px; }
+}

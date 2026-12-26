@@ -96,6 +96,8 @@ test("local HTML script, stylesheet and icon references resolve", () => {
         .filter(value => value && !/^(?:[a-z]+:|#|\/\/)/i.test(value));
 
     for (const reference of references) {
+        // Socket.IO serves its client bundle from the attached HTTP server.
+        if (reference === "/socket.io/socket.io.js") continue;
         const localPath = path.join(clientRoot, reference.replace(/^\//, "").split("?")[0]);
         assert.ok(fs.existsSync(localPath), "Missing local HTML reference: " + reference);
     }
