@@ -2,10 +2,18 @@
   'use strict';
   const $ = id => document.getElementById(id);
   let room = null, socketId = null, catalogLoaded = false;
+  let entering = false;
   const messages = new Map();
   window.isMehfilRoomActive = () => Boolean(room);
   const status = text => { $('roomStatus').textContent = text; };
   const request = (event, data) => MehfilSocket.roomRequest(event, data);
+  function connectionStatus(connected) {
+    const badge = $('roomConnection');
+    badge.classList.toggle('connected', connected);
+    badge.querySelector('b').textContent = connected ? 'Live connection ready' : 'Connecting to live radio';
+  }
+  connectionStatus(MehfilSocket.isConnected());
+  window.addEventListener('mehfil:connection', event => connectionStatus(event.detail));
   function renderMessages() {
     const stream = $('roomMessages');
     stream.replaceChildren();
@@ -59,17 +67,37 @@
     } else if (type === 'notice') status(payload);
   };
   async function enter(event, data) {
+    if (entering) return;
+    entering = true;
+    $('roomCreate').disabled = true;
+    $('roomJoinForm').querySelector('button').disabled = true;
     try {
-      status('Connecting…');
+      status(MehfilSocket.isConnected() ? 'Opening room…' : 'Connecting to live radio. This may take a moment…');
       const result = await request(event, data);
       messages.clear(); renderMessages(); room = null;
       applyState(result.state, result.state.hostId === undefined ? null : MehfilSocket.getSocketId());
       status('Share the room code with your listeners.');
     } catch (error) { status(error.message); }
+    finally {
+      entering = false;
+      $('roomCreate').disabled = false;
+      $('roomJoinForm').querySelector('button').disabled = false;
+    }
   }
   $('roomCreate').onclick = () => enter('create', { songId: MehfilAudioPlayer.getCurrentSong()?.id });
   $('roomJoinForm').onsubmit = event => {
-    event.preventDefault(); enter('join', { code: $('roomCode').value });
+    event.preventDefault();
+    const code = $('roomCode').value.trim().toUpperCase();
+    if (!/^[A-F0-9]{8}$/.test(code)) { status('Enter the 8-character room code.'); return; }
+    enter('join', { code });
+  };
+  $('roomCode').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase(); });
+  $('roomCopy').onclick = async () => {
+    if (!room) return;
+    try {
+      await navigator.clipboard.writeText(room.code);
+      status('Room code copied.');
+    } catch { status('Share this room code: ' + room.code); }
   };
   $('roomLeave').onclick = () => {
     MehfilSocket.roomLeave(); room = null; socketId = null; messages.clear(); renderMessages();

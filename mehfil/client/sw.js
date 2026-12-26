@@ -4,14 +4,14 @@
    ========================================================= */
 "use strict";
 
-const CACHE_NAME = "mehfil-shell-v4";
+const CACHE_NAME = "mehfil-shell-v5";
 const APP_SHELL = [
     "/",
     "/index.html",
     "/manifest.webmanifest",
     "/css/style.css",
     "/css/modals.css",
-    "/css/lounge.css",
+    "/css/lounge.css?v=5",
     "/vendor/fontawesome/css/fontawesome.min.css",
     "/vendor/fontawesome/css/solid.min.css",
     "/vendor/fontawesome/css/regular.min.css",
@@ -20,11 +20,11 @@ const APP_SHELL = [
     "/vendor/fontawesome/webfonts/fa-regular-400.woff2",
     "/vendor/fontawesome/webfonts/fa-brands-400.woff2",
     "/js/api.js",
-    "/js/socket.js",
+    "/js/socket.js?v=5",
     "/js/player.js",
     "/js/visualizer.js",
-    "/js/app.js",
-    "/js/rooms.js",
+    "/js/app.js?v=5",
+    "/js/rooms.js?v=5",
     "/js/pwa.js",
     "/icons/icon-192.png",
     "/icons/mehfil-mark.svg",

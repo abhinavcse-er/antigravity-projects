@@ -90,7 +90,7 @@
     <!-- MAIN CSS -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/modals.css">
-    <link rel="stylesheet" href="css/lounge.css">
+    <link rel="stylesheet" href="css/lounge.css?v=5">
 </head>
 
 <body class="mood-love">
@@ -332,6 +332,12 @@
                         </div>
 
                     </div>
+
+                    <button type="button" id="radioCardMode" class="radio-card-mode" aria-pressed="false">
+                        <span class="radio-card-symbol" aria-hidden="true"><i class="fa-solid fa-radio"></i></span>
+                        <span><strong>Solo lounge</strong><small>Join synchronized live radio</small></span>
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
 
                 </div>
 
@@ -651,10 +657,16 @@
                               <path class="room-shine" d="M7 12h1m4-2v4m4-2h1"/>
                           </symbol>
                       </svg>
-                      <summary><svg class="room-icon" aria-hidden="true"><use href="#room-icon-headphones"/></svg>Listen together · Rooms</summary>
-                      <p>Create a room or join with a code to listen and chat together.</p>
+                      <summary>
+                          <span class="room-card-icon"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-headphones"/></svg></span>
+                          <span class="room-card-heading"><strong>Listen together</strong><small>Private rooms · shared music &amp; chat</small></span>
+                          <span class="room-card-chevron" aria-hidden="true">⌄</span>
+                      </summary>
+                      <div class="room-connection" id="roomConnection" role="status"><span></span><b>Connecting to live radio</b></div>
+                      <p>Create a room or join with an 8-character code.</p>
                       <div id="roomLobby">
                           <button type="button" id="roomCreate" class="send-msg-btn"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-create"/></svg>Create room</button>
+                          <div class="room-or"><span>or join a room</span></div>
                           <form id="roomJoinForm" class="room-row">
                               <input id="roomCode" class="form-control" placeholder="8-character room code" maxlength="8" aria-label="Room code" required>
                               <button class="send-msg-btn" type="submit"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-join"/></svg>Join</button>
@@ -662,6 +674,7 @@
                       </div>
                       <div id="roomActive" hidden>
                           <p id="roomInfo" role="status"></p>
+                          <button type="button" id="roomCopy" class="send-msg-btn">Copy room code</button>
                           <p id="roomTrack"></p>
                           <div class="room-row">
                               <button type="button" id="roomAudio" class="send-msg-btn">Enable audio</button>
@@ -834,11 +847,11 @@
 
     <!-- PROJECT SCRIPTS -->
     <script src="js/api.js"></script>
-    <script src="js/socket.js"></script>
+    <script src="js/socket.js?v=5"></script>
     <script src="js/player.js"></script>
     <script src="js/visualizer.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/rooms.js"></script>
+    <script src="js/app.js?v=5"></script>
+    <script src="js/rooms.js?v=5"></script>
     <script src="js/pwa.js"></script>
 
 </body>

@@ -76,6 +76,8 @@ async function main() {
         await page.locator('#radioModeMenu').waitFor({ state: 'visible' });
         await page.locator('#radioModeMenu').click();
         assert.equal(await page.locator('#radioModeMenu').getAttribute('aria-pressed'), 'true');
+        await page.locator('#radioCardMode').click();
+        assert.equal(await page.locator('#radioCardMode').getAttribute('aria-pressed'), 'false');
         await page.locator('.together-action').click();
         await page.locator('#roomPanel[open]').waitFor();
         await page.locator('#roomCreate').click();
@@ -93,6 +95,28 @@ async function main() {
       await context.close();
       console.log('Responsive check passed:', width);
     }
+    // Slow initial connections and blocked WebSockets are common on mobile networks.
+    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 },
+      isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    await mobile.routeWebSocket('**/*', ws => ws.close());
+    let delayed = false;
+    await mobile.route('**/socket.io/**', async route => {
+      const request = route.request();
+      if (!delayed && request.method() === 'GET' && !new URL(request.url()).searchParams.has('sid')) {
+        delayed = true;
+        await new Promise(resolve => setTimeout(resolve, 2500));
+      }
+      await route.continue();
+    });
+    const mobilePage = await mobile.newPage();
+    await mobilePage.goto(url, { waitUntil: 'domcontentloaded' });
+    await mobilePage.locator('.together-action').click();
+    await mobilePage.locator('#roomCreate').click();
+    await mobilePage.locator('#roomActive').waitFor({ state: 'visible', timeout: 30000 });
+    assert(delayed, 'Slow polling connection was not exercised');
+    await mobilePage.locator('#roomLeave').click();
+    await mobile.close();
+    console.log('Slow mobile connection with WebSockets blocked passed');
   } finally {
     await browser?.close();
     server.kill();

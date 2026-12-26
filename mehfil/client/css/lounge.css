@@ -366,3 +366,64 @@ body .mobile-menu .mobile-radio-mode { display: none; }
   body .room-panel .room-row { flex-wrap: wrap; }
   body .room-panel .room-row input { flex: 1 1 140px; }
 }
+
+/* Listening controls and room entry */
+body .app .radio-card-mode { display: none; }
+body .room-panel {
+  padding: 16px; background: linear-gradient(135deg, #30233e, #1e1b2a 75%);
+}
+body .room-panel summary {
+  display: flex; align-items: center; gap: 12px; list-style: none;
+}
+body .room-panel summary::-webkit-details-marker { display: none; }
+.room-card-icon, .radio-card-symbol {
+  display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px;
+  border-radius: 13px; color: #f6b0d3; background: rgba(233, 121, 181, .15);
+  border: 1px solid rgba(233, 121, 181, .24);
+}
+body .room-card-icon .room-icon { width: 23px; height: 23px; }
+.room-card-heading, .radio-card-mode > span:nth-child(2) { min-width: 0; flex: 1; }
+.room-card-heading strong, .room-card-heading small,
+.radio-card-mode strong, .radio-card-mode small { display: block; }
+.room-card-heading strong, .radio-card-mode strong { color: #f8f3fc; font-size: 16px; }
+.room-card-heading small, .radio-card-mode small {
+  margin-top: 3px; color: #bcb4cb; font-size: 12px; font-weight: 500; line-height: 1.4;
+}
+.room-card-chevron { margin-left: auto; color: #d8c8e8; font-size: 22px; }
+.room-panel[open] .room-card-chevron { transform: rotate(180deg); }
+.room-connection {
+  display: inline-flex; align-items: center; gap: 7px; margin-top: 14px;
+  padding: 5px 9px; border-radius: 20px; color: #e2c69d;
+  background: rgba(224, 174, 104, .1); font-size: 11px;
+}
+.room-connection span { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.room-connection.connected { color: #8cdbb1; background: rgba(83, 183, 128, .12); }
+body .room-panel > p { line-height: 1.45; margin: 10px 0; }
+body .room-panel .send-msg-btn { min-height: 44px; }
+body .room-panel #roomCreate { width: 100%; justify-content: center; }
+.room-or {
+  display: flex; align-items: center; gap: 10px; margin: 12px 0;
+  color: #bcb4cb; font-size: 11px;
+}
+.room-or::before, .room-or::after { content: ""; height: 1px; flex: 1; background: var(--lounge-line); }
+body .room-panel #roomCode { text-transform: uppercase; letter-spacing: .08em; }
+body .room-panel #roomStatus:empty { display: none; }
+body .room-panel #roomStatus:not(:empty) { padding: 9px; border-radius: 9px; background: rgba(255,255,255,.045); }
+body .room-panel button:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 900px) {
+  body .app .radio-card-mode {
+    display: flex; grid-column: 1 / -1; align-items: center; gap: 10px;
+    width: 100%; min-height: 54px; padding: 9px 11px; margin-top: 10px;
+    border: 1px solid var(--lounge-line); border-radius: 12px;
+    background: rgba(255,255,255,.035); color: #d6c7e3; text-align: left; cursor: pointer;
+  }
+  body .app .radio-card-mode[aria-pressed="true"] { border-color: #b79bea; }
+  body .app .radio-card-symbol { width: 36px; height: 36px; flex-basis: 36px; border-radius: 10px; }
+  body .app .radio-card-mode strong { font-size: 14px; }
+}
+@media (max-width: 600px) {
+  body .app .radio-card-mode { grid-row: 6; margin-top: 12px; }
+  body .room-panel { padding: 12px; }
+  body .room-panel .room-row { gap: 8px; }
+  body .room-panel .form-control { min-height: 44px; font-size: 16px; }
+}

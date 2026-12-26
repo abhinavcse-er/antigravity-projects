@@ -97,7 +97,9 @@ const MehfilSocket = (function () {
         socket = window.io(BACKEND_URL, {
             auth: { userId: getClientId() },
             query: { mood: currentMood },
-            transports: ["websocket", "polling"],
+            // Polling connects on mobile networks that block WebSocket upgrades.
+            transports: ["polling", "websocket"],
+            tryAllTransports: true,
             reconnection: true,
             reconnectionAttempts: Infinity,
             reconnectionDelay: 1000,
@@ -107,6 +109,7 @@ const MehfilSocket = (function () {
 
         socket.on("connect", () => {
             isConnected = true;
+            window.dispatchEvent(new CustomEvent("mehfil:connection", { detail: true }));
             console.log("[SOCKET] Connected to MEHFIL backend:", socket.id);
             const liveBadge = document.querySelector(".header-live");
             if (liveBadge) liveBadge.title = "Live audience connected and syncing";
@@ -120,6 +123,7 @@ const MehfilSocket = (function () {
 
         socket.on("connect_error", (error) => {
             isConnected = false;
+            window.dispatchEvent(new CustomEvent("mehfil:connection", { detail: false }));
             const liveBadge = document.querySelector(".header-live");
             if (liveBadge) liveBadge.title = "Live audience is temporarily unavailable; reconnecting";
             console.error("[SOCKET] Connection failed:", error.message);
@@ -196,6 +200,7 @@ const MehfilSocket = (function () {
 
         socket.on("disconnect", (reason) => {
             isConnected = false;
+            window.dispatchEvent(new CustomEvent("mehfil:connection", { detail: false }));
             if (typeof window.onMehfilRoomDisconnect === "function") window.onMehfilRoomDisconnect();
             const liveBadge = document.querySelector(".header-live");
             if (liveBadge) liveBadge.title = "Realtime reconnecting; live count continues through HTTP heartbeat";
@@ -258,19 +263,40 @@ const MehfilSocket = (function () {
         }, 3400);
     }
 
+    function waitForRoomConnection() {
+        if (socket?.connected) return Promise.resolve();
+        if (!socket) return Promise.reject(new Error("Live service is still starting. Please try again."));
+        return new Promise((resolve, reject) => {
+            const current = socket;
+            const finish = () => {
+                window.clearTimeout(timer);
+                current.off("connect", connected);
+            };
+            const connected = () => { finish(); resolve(); };
+            const timer = window.setTimeout(() => {
+                finish();
+                reject(new Error("Cannot reach live radio. Check your internet and tap Retry."));
+            }, 45000);
+            current.once("connect", connected);
+            current.connect();
+        });
+    }
+
     return {
         init,
         getCurrentUser: () => currentUser,
         isConnected: () => isConnected,
         getSocketId: () => socket?.id || null,
-        roomRequest: (event, data = {}) => new Promise((resolve, reject) => {
-            if (!socket?.connected) return reject(new Error("Connection unavailable. Reconnect and try again."));
-            socket.timeout(12000).emit("room:" + event, data, (error, result) => {
-                if (error) return reject(new Error("Room request timed out."));
+        roomRequest: async (event, data = {}) => {
+            await waitForRoomConnection();
+            return new Promise((resolve, reject) => {
+            socket.timeout(20000).emit("room:" + event, data, (error, result) => {
+                if (error) return reject(new Error("Room request timed out. Check the room status before retrying."));
                 if (result?.error) return reject(new Error(result.error));
                 resolve(result);
             });
-        }),
+            });
+        },
         roomLeave: () => { if (socket?.connected) socket.emit("room:leave"); },
 
         setMood: (mood) => {
