@@ -702,6 +702,7 @@
 
     // Auto next track when song finishes
     window.onSongEnded = function () {
+        if (window.isMehfilRoomActive?.()) return;
         if (state.isRepeat) {
             playSongAtIndex(state.currentIndex, true);
         } else if (state.isPersonalRadio && !state.isShuffle &&
@@ -806,6 +807,18 @@
         if (state.currentSong && String(state.currentSong.id) === String(incoming.id)) return;
         window.showMehfilToast(`📻 Radio Station: "${incoming.title}"`);
         playSong(incoming, true, Math.max(0, Number(radioState.elapsedSeconds) || 0));
+    };
+
+    window.applyMehfilRoomPlayback = function (room) {
+        if (!room?.song) return;
+        state.isRadioSyncMode = false;
+        state.isPersonalRadio = false;
+        updateRadioBadgeUI();
+        updatePersonalRadioButtonUI();
+        if (String(state.currentSong?.id) !== String(room.song.id)) {
+            playSong(room.song, false, room.position);
+        }
+        MehfilAudioPlayer.syncPlayback(room.position, room.playing);
     };
 
     /* =====================================================

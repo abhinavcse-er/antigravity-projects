@@ -290,6 +290,12 @@ function persistJsonStore() {
 
 // API methods
 const dbApi = {
+  getStorageStatus: () => {
+    let writable = false;
+    try { fs.accessSync(path.dirname(dbFilePath), fs.constants.W_OK); writable = true; } catch {}
+    return { engine: isNativeSqlite ? 'sqlite' : 'json',
+      configured: Boolean(process.env.DB_PATH) && dbFilePath === requestedDbFilePath, writable };
+  },
   getSongs: ({ mood, search, limit = 50 }) => {
     if (isNativeSqlite) {
       let query = 'SELECT * FROM songs WHERE 1=1';
@@ -796,5 +802,36 @@ const dbApi = {
 };
 
 initDatabase();
+
+// The local catalogue is read synchronously by the radio and room clock.
+// In Neon deployments, all personal library writes and reads use Postgres.
+let remoteLibrary;
+dbApi.initializeRemote = async () => {
+  if (!process.env.NEON_DATABASE_URL) return;
+  const { createNeonLibrary } = require('../services/neonLibrary');
+  remoteLibrary = createNeonLibrary(process.env.NEON_DATABASE_URL, dbApi);
+  await remoteLibrary.init();
+  const setPlays = (id, plays) => {
+    if (isNativeSqlite) db.prepare('UPDATE songs SET plays = ? WHERE id = ?').run(plays, id);
+    else { const song = memoryStore.songs.find(s => s.id === Number(id)); if (song) song.plays = plays; }
+  };
+  for (const row of await remoteLibrary.getPlayCounts()) setPlays(row.songId, row.plays);
+  dbApi.incrementPlays = async id => {
+    const song = dbApi.getSongById(id);
+    if (!song) return;
+    const result = await remoteLibrary.incrementPlay(id, Number(song.plays) || 0);
+    setPlays(id, Math.max(Number(dbApi.getSongById(id)?.plays) || 0, result.plays));
+  };
+  for (const name of ['getRequests', 'addRequest', 'voteRequest', 'recordListening',
+    'getListeningHistory', 'getFavorites', 'toggleFavorite', 'getPlaylists', 'getPlaylist',
+    'createPlaylist', 'renamePlaylist', 'deletePlaylist', 'addSongToPlaylist', 'removeSongFromPlaylist']) {
+    dbApi[name] = remoteLibrary[name];
+  }
+};
+const localStatus = dbApi.getStorageStatus;
+dbApi.getStorageStatus = () => remoteLibrary
+  ? { engine: 'neon', configured: true, writable: true } : localStatus();
+dbApi.checkRemote = () => remoteLibrary ? remoteLibrary.health() : Promise.resolve(false);
+dbApi.close = () => remoteLibrary?.close();
 
 module.exports = dbApi;

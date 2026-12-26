@@ -2,6 +2,8 @@ const presenceService = require('../services/presenceService');
 const radioService = require('../services/radioService');
 const db = require('../db/database');
 const communityService = require('../services/communityService');
+const supabaseCommunity = require('../services/communityStorage');
+const { attachRooms } = require('./rooms');
 
 let presenceBroadcastTimer = null;
 const socketEventWindows = new Map();
@@ -47,8 +49,11 @@ function setupSockets(io) {
       if (updated) schedulePresenceBroadcast(io);
     });
 
-    socket.on('community:message', (data = {}) => {
+    attachRooms(io, socket);
+
+    socket.on('community:message', async (data = {}) => {
       if (!allowSocketEvent(socket, 'community:message', 5)) return;
+      if (!data || typeof data !== 'object') return;
       const client = presenceService.getClient(socket.id);
       const message = communityService.normalizeCommunityMessage(data, {
         userName: client?.nickname || 'Musafir',
@@ -60,7 +65,9 @@ function setupSockets(io) {
       const ownerId = String(socket.handshake.auth?.userId || '').trim();
       if (!/^[a-zA-Z0-9_-]{6,100}$/.test(ownerId)) return;
       try {
-        const newMsg = db.addCommunityMessage({ ...message, ownerId });
+        const newMsg = supabaseCommunity.enabled
+          ? await supabaseCommunity.addMessage({ ...message, ownerId })
+          : db.addCommunityMessage({ ...message, ownerId });
         if (newMsg) {
           const { ownerId: privateOwnerId, ...publicMessage } = newMsg;
           io.emit('community:message', publicMessage);
@@ -72,6 +79,7 @@ function setupSockets(io) {
 
     socket.on('community:reaction', (reaction = {}) => {
       if (!allowSocketEvent(socket, 'community:reaction', 12)) return;
+      if (!reaction || typeof reaction !== 'object') return;
       const client = presenceService.getClient(socket.id);
       const allowedReactions = new Set(['❤️', '☕', '🎶', '🌧️', '🥀', '🔥']);
       const value = allowedReactions.has(reaction.type) ? reaction.type : '❤️';
@@ -82,12 +90,14 @@ function setupSockets(io) {
       });
     });
 
-    socket.on('request:new', (data = {}) => {
+    socket.on('request:new', async (data = {}) => {
       if (!allowSocketEvent(socket, 'request:new', 3, 60000)) return;
+      if (!data || typeof data !== 'object') return;
       const client = presenceService.getClient(socket.id);
       const songTitle = typeof data.songTitle === 'string' ? data.songTitle.trim().slice(0, 160) : '';
       if (!songTitle) return;
-      const newRequest = db.addRequest({
+      try {
+      const newRequest = await db.addRequest({
         songTitle,
         artist: String(data.artist || '').slice(0, 100),
         mood: data.mood || client?.mood || 'love',
@@ -95,12 +105,15 @@ function setupSockets(io) {
         dedication: String(data.dedication || '').slice(0, 500)
       });
       io.emit('request:new', newRequest);
+      } catch { socket.emit('request:error', 'Request storage is unavailable.'); }
     });
 
-    socket.on('request:vote', (requestId) => {
+    socket.on('request:vote', async (requestId) => {
       if (!allowSocketEvent(socket, 'request:vote', 10)) return;
-      const updated = db.voteRequest(requestId);
+      try {
+      const updated = await db.voteRequest(requestId);
       if (updated) io.emit('request:vote', updated);
+      } catch { socket.emit('request:error', 'Request storage is unavailable.'); }
     });
 
     socket.on('radio:sync', (callback) => {

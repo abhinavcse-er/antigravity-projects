@@ -494,6 +494,20 @@
     height: 480px;
 }
 
+.room-panel { margin-bottom: 14px; padding: 12px; border: 1px solid var(--border, #51405a); border-radius: 12px; }
+.room-panel summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.room-panel p { margin: 8px 0; color: var(--muted); font-size: 13px; }
+.room-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.room-row .form-control { min-width: 0; flex: 1; }
+.room-messages { max-height: 150px; overflow-y: auto; display: grid; gap: 6px; }
+.room-messages p { margin: 0; overflow-wrap: anywhere; }
+.room-panel [hidden] { display: none !important; }
+.room-symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.room-icon { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.room-shine { stroke: #ff9ec9; }
+.room-panel summary .room-icon { width: 25px; height: 25px; margin-right: 7px; color: var(--accent, #ff4f70); filter: drop-shadow(0 0 6px #ff4f7066); }
+.room-panel .send-msg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
 .community-messages-stream {
     flex: 1;
     overflow-y: auto;

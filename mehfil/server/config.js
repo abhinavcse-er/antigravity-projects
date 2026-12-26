@@ -1,10 +1,21 @@
 require('dotenv').config();
 
+const configuredOrigins = (process.env.CORS_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
+const defaultOrigins = [
+  'https://apnimehfill.netlify.app',
+  'https://apnimehfil.netlify.app',
+  'https://mehfil-backend-ing6.onrender.com',
+  ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL.replace(/\/$/, '')] : [])
+];
+const corsOrigin = configuredOrigins.includes('*') ? '*' : process.env.NODE_ENV === 'production'
+  ? [...new Set([...defaultOrigins, ...configuredOrigins])]
+  : configuredOrigins.length ? configuredOrigins : '*';
+
 const config = {
   port: process.env.PORT || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
   youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  corsOrigin,
   moods: {
     love: {
       id: 'love',

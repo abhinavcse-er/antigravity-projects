@@ -4,7 +4,7 @@
    ========================================================= */
 "use strict";
 
-const CACHE_NAME = "mehfil-shell-v1";
+const CACHE_NAME = "mehfil-shell-v2";
 const APP_SHELL = [
     "/",
     "/index.html",
@@ -16,8 +16,10 @@ const APP_SHELL = [
     "/js/player.js",
     "/js/visualizer.js",
     "/js/app.js",
+    "/js/rooms.js",
     "/js/pwa.js",
     "/icons/icon-192.png",
+    "/icons/mehfil-mark.svg",
     "/icons/icon-512.png",
     "/icons/apple-touch-icon.png"
 ];
