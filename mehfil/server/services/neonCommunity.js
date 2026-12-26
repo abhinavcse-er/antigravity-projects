@@ -11,6 +11,11 @@ function createNeonCommunity(connectionString, options = {}) {
   });
   return {
     enabled: true,
+    async initialize() {
+      const fs = require('fs');
+      const path = require('path');
+      await pool.query(fs.readFileSync(path.join(__dirname, '../../neon/schema.sql'), 'utf8'));
+    },
     async checkHealth() {
       try {
         await pool.query('SELECT id FROM mehfil.community_messages LIMIT 1');

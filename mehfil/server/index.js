@@ -9,6 +9,7 @@ const apiRouter = require('./routes/api');
 const setupSockets = require('./sockets/socketHandler');
 const radioService = require('./services/radioService');
 const communityStorage = require('./services/communityStorage');
+const db = require('./db/database');
 
 const app = express();
 // Trust the single reverse proxy in front of the Render service for client IP throttling.
@@ -67,12 +68,26 @@ app.get('*', (req, res, next) => {
   res.sendFile(path.join(clientPath, 'index.html'));
 });
 
-setupSockets(io);
-radioService.init(io);
-
 const PORT = config.port;
-server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
-  console.log(`MEHFIL backend listening on port ${PORT}`);
+async function start() {
+  await communityStorage.initialize?.();
+  await db.initializeRemote();
+  if (process.env.VERIFY_NEON_LIBRARY_ON_START === 'true') {
+    if (!process.env.NEON_DATABASE_URL) throw new Error('Neon is required for verification');
+    const { execFile } = require('node:child_process');
+    const { promisify } = require('node:util');
+    await promisify(execFile)(process.execPath, [path.join(__dirname, '../scripts/check-neon-library.js')], { timeout: 90000 });
+    console.log('[NEON] Library CRUD verification passed.');
+  }
+  setupSockets(io);
+  radioService.init(io);
+  server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+    console.log(`MEHFIL backend listening on port ${PORT}`);
+  });
+}
+start().catch(error => {
+  console.error('[MEHFIL] Startup failed:', error.code || error.name);
+  process.exit(1);
 });
 
 let shuttingDown = false;
@@ -83,7 +98,7 @@ function shutdown(code = 0) {
   const deadline = setTimeout(() => process.exit(1), 10000);
   deadline.unref();
   io.close(async () => {
-    try { await communityStorage.close?.(); }
+    try { await Promise.all([communityStorage.close?.(), db.close()]); }
     catch { code = 1; }
     clearTimeout(deadline);
     process.exit(code);

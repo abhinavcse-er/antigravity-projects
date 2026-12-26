@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const asyncRoute = handler => (req, res, next) => Promise.resolve().then(() => handler(req, res)).catch(next);
 const config = require('../config');
 const db = require('../db/database');
 const songService = require('../services/songService');
@@ -47,24 +48,28 @@ const heartbeatLimiter = createRateLimiter({ windowMs: 60000, max: 6, ipMultipli
 const validMoods = new Set(['love', 'dard', 'sukoon', 'safar', 'happy', 'late-night']);
 const validClientId = value => /^[a-zA-Z0-9_-]{6,100}$/.test(String(value || ''));
 
-router.get('/health/community-storage', async (req, res) => {
+router.get('/health/community-storage', asyncRoute(async (req, res) => {
   const health = await supabaseCommunity.checkHealth();
   res.setHeader('Cache-Control', 'no-store');
   res.status(health.ok ? 200 : 503).json(health);
-});
+}));
 
-router.get('/health/ready', async (req, res) => {
+router.get('/health/ready', asyncRoute(async (req, res) => {
   const storage = await supabaseCommunity.checkHealth();
   const localAllowed = process.env.NODE_ENV !== 'production' || process.env.ALLOW_LOCAL_COMMUNITY_STORAGE === 'true';
   const local = db.getStorageStatus();
-  const localPersistent = process.env.NODE_ENV !== 'production' ||
+  let remoteLibraryHealthy = false;
+  if (local.engine === 'neon') {
+    try { remoteLibraryHealthy = await db.checkRemote(); } catch {}
+  }
+  const localPersistent = process.env.NODE_ENV !== 'production' || remoteLibraryHealthy ||
     (local.engine === 'sqlite' && local.configured && local.writable) ||
     process.env.ALLOW_EPHEMERAL_LOCAL_DB === 'true';
   const ready = storage.ok && (storage.mode !== 'sqlite' || localAllowed) && localPersistent;
   res.setHeader('Cache-Control', 'no-store');
   res.status(ready ? 200 : 503).json({ ready, storage: storage.mode,
     ...(!localPersistent ? { reason: 'persistent_local_database_required' } : {}) });
-});
+}));
 
 
 function schedulePresenceBroadcast(io) {
@@ -79,7 +84,7 @@ function schedulePresenceBroadcast(io) {
  // POST /api/presence/heartbeat
 // HTTP heartbeat keeps the live audience accurate when a device's WebSocket
 // is blocked or temporarily reconnecting. The device ID is shared with Socket.IO.
-router.post('/presence/heartbeat', heartbeatLimiter, (req, res) => {
+router.post('/presence/heartbeat', heartbeatLimiter, asyncRoute(async (req, res) => {
   const clientKey = String(req.headers['x-user-id'] || '').trim();
   if (!/^[a-zA-Z0-9_-]{6,100}$/.test(clientKey)) {
     return res.status(400).json({ error: 'A valid client ID is required' });
@@ -89,10 +94,10 @@ router.post('/presence/heartbeat', heartbeatLimiter, (req, res) => {
   const stats = presenceService.heartbeat(clientKey, mood);
   schedulePresenceBroadcast(req.app.get('io'));
   res.json({ ok: true, stats });
-});
+}));
 
 // GET /api/status
-router.get('/status', (req, res) => {
+router.get('/status', asyncRoute(async (req, res) => {
   const stats = presenceService.getStats();
   const radio = radioService.getCurrentState();
   res.json({
@@ -107,20 +112,20 @@ router.get('/status', (req, res) => {
       elapsedSeconds: radio.elapsedSeconds
     }
   });
-});
+}));
 
 // GET /api/moods
-router.get('/moods', (req, res) => {
+router.get('/moods', asyncRoute(async (req, res) => {
   const stats = presenceService.getStats();
   const result = Object.values(config.moods).map(m => ({
     ...m,
     listeners: stats.moods[m.id] || 0
   }));
   res.json(result);
-});
+}));
 
 // GET /api/songs
-router.get('/songs', async (req, res) => {
+router.get('/songs', asyncRoute(async (req, res) => {
   try {
     const { mood, search, limit } = req.query;
     if (search && search.trim()) {
@@ -132,37 +137,37 @@ router.get('/songs', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch songs', details: err.message });
   }
-});
+}));
 
 // GET /api/songs/random
-router.get('/songs/random', (req, res) => {
+router.get('/songs/random', asyncRoute(async (req, res) => {
   const { mood } = req.query;
   const song = songService.getRandomSong(mood);
   if (!song) return res.status(404).json({ error: 'No songs found' });
   res.json(song);
-});
+}));
 
 // GET /api/songs/:id
-router.get('/songs/:id', (req, res) => {
+router.get('/songs/:id', asyncRoute(async (req, res) => {
   const song = songService.getSongById(req.params.id);
   if (!song) return res.status(404).json({ error: 'Song not found' });
   res.json(song);
-});
+}));
 
 // POST /api/songs/:id/play
-router.post('/songs/:id/play', writeLimiter, (req, res) => {
+router.post('/songs/:id/play', writeLimiter, asyncRoute(async (req, res) => {
   const userId = String(req.headers['x-user-id'] || '').trim();
-  songService.recordPlay(
+  (await songService.recordPlay(
     req.params.id,
     validClientId(userId) ? userId : null,
     validMoods.has(req.body?.mood) ? req.body.mood : null
-  );
+  ));
   res.json({ success: true });
-});
+}));
 
 // GET /api/radio/personalized
 // Recommendations are private to the browser's MEHFIL client ID.
-router.get('/radio/personalized', (req, res) => {
+router.get('/radio/personalized', asyncRoute(async (req, res) => {
   const userId = String(req.headers['x-user-id'] || '').trim();
   if (!validClientId(userId)) {
     return res.status(400).json({ error: 'A valid client ID is required' });
@@ -176,9 +181,9 @@ router.get('/radio/personalized', (req, res) => {
     .map(Number)
     .filter(id => Number.isInteger(id) && id > 0)
     .slice(0, 12);
-  const songs = songService.getPersonalizedSongs(userId, mood, limit, recentSongIds);
-  const hasHistory = db.getListeningHistory(userId, 1).length > 0;
-  const hasFavorites = db.getFavorites(userId).length > 0;
+  const songs = (await songService.getPersonalizedSongs(userId, mood, limit, recentSongIds));
+  const hasHistory = (await db.getListeningHistory(userId, 1)).length > 0;
+  const hasFavorites = (await db.getFavorites(userId)).length > 0;
 
   res.setHeader('Cache-Control', 'private, no-store');
   res.json({
@@ -191,31 +196,31 @@ router.get('/radio/personalized', (req, res) => {
       personalized: hasHistory || hasFavorites || recentSongIds.length > 0
     }
   });
-});
+}));
 
 // GET /api/radio
-router.get('/radio', (req, res) => {
+router.get('/radio', asyncRoute(async (req, res) => {
   res.json(radioService.getCurrentState());
-});
+}));
 
 // GET /api/requests
-router.get('/requests', (req, res) => {
-  res.json(db.getRequests());
-});
+router.get('/requests', asyncRoute(async (req, res) => {
+  res.json((await db.getRequests()));
+}));
 
 // POST /api/requests
-router.post('/requests', writeLimiter, (req, res) => {
+router.post('/requests', writeLimiter, asyncRoute(async (req, res) => {
   const { songTitle, artist, mood, requesterName, dedication } = req.body || {};
   if (typeof songTitle !== 'string' || !songTitle.trim()) {
     return res.status(400).json({ error: 'Song title is required' });
   }
-  const newRequest = db.addRequest({
+  const newRequest = (await db.addRequest({
     songTitle: songTitle.trim().slice(0, 160),
     artist: typeof artist === 'string' ? artist.trim().slice(0, 100) : '',
     mood: validMoods.has(mood) ? mood : 'love',
     requesterName: typeof requesterName === 'string' ? requesterName.trim().slice(0, 60) || 'Mehfil Dost' : 'Mehfil Dost',
     dedication: typeof dedication === 'string' ? dedication.trim().slice(0, 500) : ''
-  });
+  }));
 
   // Broadcast to all sockets via app-level io
   if (req.app.get('io')) {
@@ -223,11 +228,11 @@ router.post('/requests', writeLimiter, (req, res) => {
   }
 
   res.status(201).json(newRequest);
-});
+}));
 
 // POST /api/requests/:id/vote
-router.post('/requests/:id/vote', writeLimiter, (req, res) => {
-  const updated = db.voteRequest(req.params.id);
+router.post('/requests/:id/vote', writeLimiter, asyncRoute(async (req, res) => {
+  const updated = (await db.voteRequest(req.params.id));
   if (!updated) return res.status(404).json({ error: 'Request not found' });
 
   if (req.app.get('io')) {
@@ -235,7 +240,7 @@ router.post('/requests/:id/vote', writeLimiter, (req, res) => {
   }
 
   res.json(updated);
-});
+}));
 
 // Community messages are returned with a per-request ownership flag.
 // The private owner ID is never exposed in public chat payloads.
@@ -260,7 +265,7 @@ function validCommunityMessageId(value) {
 }
 
 // GET /api/community — always fresh; polling is the recovery path for missed socket events.
-router.get('/community', async (req, res) => {
+router.get('/community', asyncRoute(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
   const requesterId = validClientId(req.headers['x-user-id']) ? String(req.headers['x-user-id']) : null;
@@ -271,10 +276,10 @@ router.get('/community', async (req, res) => {
     console.error('[COMMUNITY] Could not load messages:', error);
     res.status(503).json({ error: 'Community is temporarily unavailable. Please try again.' });
   }
-});
+}));
 
 // POST /api/community
-router.post('/community', writeLimiter, async (req, res) => {
+router.post('/community', writeLimiter, asyncRoute(async (req, res) => {
   const ownerId = communityRequesterId(req, res);
   if (!ownerId) return;
   const message = communityService.normalizeCommunityMessage(req.body || {});
@@ -289,10 +294,10 @@ router.post('/community', writeLimiter, async (req, res) => {
     console.error('[COMMUNITY] Could not save message:', error);
     return res.status(500).json({ error: 'Message could not be saved. Please try again.' });
   }
-});
+}));
 
 // PATCH /api/community/:id — only the browser identity that created a message can edit it.
-router.patch('/community/:id', writeLimiter, async (req, res) => {
+router.patch('/community/:id', writeLimiter, asyncRoute(async (req, res) => {
   const ownerId = communityRequesterId(req, res);
   if (!ownerId) return;
   const id = validCommunityMessageId(req.params.id);
@@ -316,10 +321,10 @@ router.patch('/community/:id', writeLimiter, async (req, res) => {
     console.error('[COMMUNITY] Could not edit message:', error);
     return res.status(500).json({ error: 'Message could not be edited. Please try again.' });
   }
-});
+}));
 
 // DELETE /api/community/:id — owner-only deletion.
-router.delete('/community/:id', writeLimiter, async (req, res) => {
+router.delete('/community/:id', writeLimiter, asyncRoute(async (req, res) => {
   const ownerId = communityRequesterId(req, res);
   if (!ownerId) return;
   const id = validCommunityMessageId(req.params.id);
@@ -335,10 +340,10 @@ router.delete('/community/:id', writeLimiter, async (req, res) => {
     console.error('[COMMUNITY] Could not delete message:', error);
     return res.status(500).json({ error: 'Message could not be deleted. Please try again.' });
   }
-});
+}));
 
 // POST /api/community/:id/like
-router.post('/community/:id/like', writeLimiter, async (req, res) => {
+router.post('/community/:id/like', writeLimiter, asyncRoute(async (req, res) => {
   const id = validCommunityMessageId(req.params.id);
   if (!id) return res.status(400).json({ error: 'Invalid message ID' });
 
@@ -356,7 +361,7 @@ router.post('/community/:id/like', writeLimiter, async (req, res) => {
     console.error('[COMMUNITY] Could not like message:', error);
     return res.status(503).json({ error: 'Community is temporarily unavailable. Please try again.' });
   }
-});
+}));
 
 // Personal music library — every playlist is scoped to the requesting client ID.
 function playlistUserId(req, res) {
@@ -373,27 +378,27 @@ function validPlaylistId(value) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-router.get('/playlists', (req, res) => {
+router.get('/playlists', asyncRoute(async (req, res) => {
   const userId = playlistUserId(req, res);
   if (!userId) return;
   res.setHeader('Cache-Control', 'private, no-store');
-  res.json(db.getPlaylists(userId));
-});
+  res.json((await db.getPlaylists(userId)));
+}));
 
-router.post('/playlists', writeLimiter, (req, res) => {
+router.post('/playlists', writeLimiter, asyncRoute(async (req, res) => {
   const userId = playlistUserId(req, res);
   if (!userId) return;
   const name = typeof req.body?.name === 'string' ? req.body.name.trim().replace(/\s+/g, ' ') : '';
   if (!name || name.length > 50) {
     return res.status(400).json({ error: 'Playlist name must be between 1 and 50 characters' });
   }
-  const playlists = db.getPlaylists(userId);
+  const playlists = (await db.getPlaylists(userId));
   if (playlists.length >= 30) return res.status(409).json({ error: 'You can create up to 30 playlists' });
   if (playlists.some(item => item.name.toLowerCase() === name.toLowerCase())) {
     return res.status(409).json({ error: 'A playlist with this name already exists' });
   }
   try {
-    const playlist = db.createPlaylist(userId, name);
+    const playlist = (await db.createPlaylist(userId, name));
     if (!playlist) return res.status(409).json({ error: 'Playlist name is already in use' });
     res.status(201).json(playlist);
   } catch (error) {
@@ -403,20 +408,20 @@ router.post('/playlists', writeLimiter, (req, res) => {
     console.error('[PLAYLISTS] Create failed:', error);
     res.status(500).json({ error: 'Could not create playlist' });
   }
-});
+}));
 
-router.get('/playlists/:id', (req, res) => {
+router.get('/playlists/:id', asyncRoute(async (req, res) => {
   const userId = playlistUserId(req, res);
   if (!userId) return;
   const playlistId = validPlaylistId(req.params.id);
   if (!playlistId) return res.status(400).json({ error: 'Invalid playlist ID' });
-  const playlist = db.getPlaylist(userId, playlistId);
+  const playlist = (await db.getPlaylist(userId, playlistId));
   if (!playlist) return res.status(404).json({ error: 'Playlist not found' });
   res.setHeader('Cache-Control', 'private, no-store');
   res.json(playlist);
-});
+}));
 
-router.patch('/playlists/:id', writeLimiter, (req, res) => {
+router.patch('/playlists/:id', writeLimiter, asyncRoute(async (req, res) => {
   const userId = playlistUserId(req, res);
   if (!userId) return;
   const playlistId = validPlaylistId(req.params.id);
@@ -425,13 +430,13 @@ router.patch('/playlists/:id', writeLimiter, (req, res) => {
   if (!name || name.length > 50) {
     return res.status(400).json({ error: 'Playlist name must be between 1 and 50 characters' });
   }
-  if (db.getPlaylists(userId).some(item =>
+  if ((await db.getPlaylists(userId)).some(item =>
     item.id !== playlistId && item.name.toLowerCase() === name.toLowerCase()
   )) return res.status(409).json({ error: 'A playlist with this name already exists' });
   try {
-    const playlist = db.renamePlaylist(userId, playlistId, name);
+    const playlist = (await db.renamePlaylist(userId, playlistId, name));
     if (!playlist) {
-      const exists = db.getPlaylist(userId, playlistId);
+      const exists = (await db.getPlaylist(userId, playlistId));
       return res.status(exists ? 409 : 404).json({
         error: exists ? 'A playlist with this name already exists' : 'Playlist not found'
       });
@@ -444,20 +449,20 @@ router.patch('/playlists/:id', writeLimiter, (req, res) => {
     console.error('[PLAYLISTS] Rename failed:', error);
     res.status(500).json({ error: 'Could not rename playlist' });
   }
-});
+}));
 
-router.delete('/playlists/:id', writeLimiter, (req, res) => {
+router.delete('/playlists/:id', writeLimiter, asyncRoute(async (req, res) => {
   const userId = playlistUserId(req, res);
   if (!userId) return;
   const playlistId = validPlaylistId(req.params.id);
   if (!playlistId) return res.status(400).json({ error: 'Invalid playlist ID' });
-  if (!db.deletePlaylist(userId, playlistId)) {
+  if (!(await db.deletePlaylist(userId, playlistId))) {
     return res.status(404).json({ error: 'Playlist not found' });
   }
   res.json({ success: true });
-});
+}));
 
-router.post('/playlists/:id/songs', writeLimiter, (req, res) => {
+router.post('/playlists/:id/songs', writeLimiter, asyncRoute(async (req, res) => {
   const userId = playlistUserId(req, res);
   if (!userId) return;
   const playlistId = validPlaylistId(req.params.id);
@@ -465,14 +470,14 @@ router.post('/playlists/:id/songs', writeLimiter, (req, res) => {
   if (!playlistId || !songId) {
     return res.status(400).json({ error: 'Valid playlist and song IDs are required' });
   }
-  if (!db.getPlaylist(userId, playlistId)) return res.status(404).json({ error: 'Playlist not found' });
+  if (!(await db.getPlaylist(userId, playlistId))) return res.status(404).json({ error: 'Playlist not found' });
   if (!db.getSongById(songId)) return res.status(404).json({ error: 'Song not found in the MEHFIL library' });
-  const result = db.addSongToPlaylist(userId, playlistId, songId);
+  const result = (await db.addSongToPlaylist(userId, playlistId, songId));
   if (!result) return res.status(404).json({ error: 'Playlist or song not found' });
   res.status(result.added ? 201 : 200).json({ success: true, added: result.added });
-});
+}));
 
-router.delete('/playlists/:id/songs/:songId', writeLimiter, (req, res) => {
+router.delete('/playlists/:id/songs/:songId', writeLimiter, asyncRoute(async (req, res) => {
   const userId = playlistUserId(req, res);
   if (!userId) return;
   const playlistId = validPlaylistId(req.params.id);
@@ -480,28 +485,28 @@ router.delete('/playlists/:id/songs/:songId', writeLimiter, (req, res) => {
   if (!playlistId || !songId) {
     return res.status(400).json({ error: 'Valid playlist and song IDs are required' });
   }
-  if (!db.removeSongFromPlaylist(userId, playlistId, songId)) {
+  if (!(await db.removeSongFromPlaylist(userId, playlistId, songId))) {
     return res.status(404).json({ error: 'Playlist song not found' });
   }
   res.json({ success: true });
-});
+}));
 
 // GET /api/favorites
-router.get('/favorites', (req, res) => {
+router.get('/favorites', asyncRoute(async (req, res) => {
   const userId = String(req.headers['x-user-id'] || '');
   if (!validClientId(userId)) return res.status(400).json({ error: 'A valid client ID is required' });
-  res.json(db.getFavorites(userId));
-});
+  res.json((await db.getFavorites(userId)));
+}));
 
 // POST /api/favorites
-router.post('/favorites', writeLimiter, (req, res) => {
+router.post('/favorites', writeLimiter, asyncRoute(async (req, res) => {
   const userId = String(req.headers['x-user-id'] || '');
   const { songId } = req.body || {};
   if (!validClientId(userId)) return res.status(400).json({ error: 'A valid client ID is required' });
   if (!Number.isInteger(Number(songId)) || Number(songId) < 1) return res.status(400).json({ error: 'A valid songId is required' });
 
-  const result = db.toggleFavorite(userId, songId);
+  const result = (await db.toggleFavorite(userId, songId));
   res.json(result);
-});
+}));
 
 module.exports = router;

@@ -7,8 +7,9 @@ const defaultOrigins = [
   'https://mehfil-backend-ing6.onrender.com',
   ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL.replace(/\/$/, '')] : [])
 ];
-const corsOrigin = configuredOrigins.includes('*') ? '*' : configuredOrigins.length
-  ? configuredOrigins : process.env.NODE_ENV === 'production' ? defaultOrigins : '*';
+const corsOrigin = configuredOrigins.includes('*') ? '*' : process.env.NODE_ENV === 'production'
+  ? [...new Set([...defaultOrigins, ...configuredOrigins])]
+  : configuredOrigins.length ? configuredOrigins : '*';
 
 const config = {
   port: process.env.PORT || 3000,

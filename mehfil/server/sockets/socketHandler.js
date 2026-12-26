@@ -90,13 +90,14 @@ function setupSockets(io) {
       });
     });
 
-    socket.on('request:new', (data = {}) => {
+    socket.on('request:new', async (data = {}) => {
       if (!allowSocketEvent(socket, 'request:new', 3, 60000)) return;
       if (!data || typeof data !== 'object') return;
       const client = presenceService.getClient(socket.id);
       const songTitle = typeof data.songTitle === 'string' ? data.songTitle.trim().slice(0, 160) : '';
       if (!songTitle) return;
-      const newRequest = db.addRequest({
+      try {
+      const newRequest = await db.addRequest({
         songTitle,
         artist: String(data.artist || '').slice(0, 100),
         mood: data.mood || client?.mood || 'love',
@@ -104,12 +105,15 @@ function setupSockets(io) {
         dedication: String(data.dedication || '').slice(0, 500)
       });
       io.emit('request:new', newRequest);
+      } catch { socket.emit('request:error', 'Request storage is unavailable.'); }
     });
 
-    socket.on('request:vote', (requestId) => {
+    socket.on('request:vote', async (requestId) => {
       if (!allowSocketEvent(socket, 'request:vote', 10)) return;
-      const updated = db.voteRequest(requestId);
+      try {
+      const updated = await db.voteRequest(requestId);
       if (updated) io.emit('request:vote', updated);
+      } catch { socket.emit('request:error', 'Request storage is unavailable.'); }
     });
 
     socket.on('radio:sync', (callback) => {
