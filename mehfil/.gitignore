@@ -4,4 +4,5 @@ node_modules/
 server/db/mehfil.db
 server/db/mehfil.db-journal
 server/db/mehfil-store.json
+server/db/studio.sqlite*
 .DS_Store

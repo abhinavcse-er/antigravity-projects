@@ -8,6 +8,7 @@ const config = require('./config');
 const apiRouter = require('./routes/api');
 const setupSockets = require('./sockets/socketHandler');
 const radioService = require('./services/radioService');
+const { createStudioRouter } = require('./routes/studio');
 
 const app = express();
 // Trust the single reverse proxy in front of the Render service for client IP throttling.
@@ -32,6 +33,7 @@ app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '32kb' }));
 app.use(express.urlencoded({ extended: true, limit: '32kb' }));
 
+app.use('/api/studio', createStudioRouter());
 app.use('/api', apiRouter);
 
 // Serve the app shell with revalidation; allow short-lived caching for static assets.

@@ -90,6 +90,16 @@
 
         // Load initial mood songs and play
         await switchMood("love", false);
+        const requestedSong = new URLSearchParams(window.location.search).get("song");
+        if (/^[1-9]\d*$/.test(requestedSong || "")) {
+            try {
+                const song = await MehfilAPI.getSongById(requestedSong);
+                playSong(song, false);
+                window.showMehfilToast("Track selected. Press play to listen.");
+            } catch (error) {
+                window.showMehfilToast("This track is unavailable.");
+            }
+        }
     });
 
     /* =====================================================

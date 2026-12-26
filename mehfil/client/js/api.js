@@ -6,7 +6,10 @@
 const MehfilAPI = (function () {
     "use strict";
 
-    const BASE_URL = "https://mehfil-backend-ing6.onrender.com/api";
+    const BASE_URL = window.location.protocol.startsWith("http") &&
+        !window.location.hostname.endsWith("github.io") &&
+        !window.location.hostname.endsWith("netlify.app")
+        ? "/api" : "https://mehfil-backend-ing6.onrender.com/api";
     const CACHE_LIMIT = 80;
     const GET_CACHE = new Map();
     const IN_FLIGHT = new Map();
