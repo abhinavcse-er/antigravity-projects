@@ -1,7 +1,7 @@
 'use strict';
 const crypto = require('crypto');
 const db = require('../db/database');
-const storage = require('../services/supabaseCommunity');
+const storage = require('../services/communityStorage');
 
 // Active rooms live on one Socket.IO server. Playback uses a server clock.
 function createRoomManager({ getSong = id => db.getSongById(id), defaultSong = () => db.getSongs({ limit: 1 })[0],

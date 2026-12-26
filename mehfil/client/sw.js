@@ -19,6 +19,7 @@ const APP_SHELL = [
     "/js/rooms.js",
     "/js/pwa.js",
     "/icons/icon-192.png",
+    "/icons/mehfil-mark.svg",
     "/icons/icon-512.png",
     "/icons/apple-touch-icon.png"
 ];

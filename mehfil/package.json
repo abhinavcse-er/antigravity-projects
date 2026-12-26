@@ -5,6 +5,8 @@
   "main": "server/index.js",
   "type": "commonjs",
   "scripts": {
+    "db:neon:init": "node scripts/init-neon.js",
+    "db:neon:check": "node scripts/check-neon.js",
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test"
@@ -25,6 +27,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "pg": "8.23.1",
     "serverless-http": "^4.0.0",
     "socket.io": "^4.8.1"
   },

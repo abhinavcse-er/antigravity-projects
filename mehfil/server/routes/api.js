@@ -6,7 +6,7 @@ const songService = require('../services/songService');
 const presenceService = require('../services/presenceService');
 const radioService = require('../services/radioService');
 const communityService = require('../services/communityService');
-const supabaseCommunity = require('../services/supabaseCommunity');
+const supabaseCommunity = require('../services/communityStorage');
 
 let presenceBroadcastTimer = null;
 
