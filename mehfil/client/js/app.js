@@ -320,13 +320,7 @@
         const mInfo = state.moodData[mood];
         if ($("moodTitle")) $("moodTitle").textContent = mInfo.title;
         if ($("moodQuote")) $("moodQuote").textContent = mInfo.quote;
-        if ($("moodAction")) {
-            const arrow = document.createElement("i");
-            arrow.className = "fa-solid fa-arrow-right";
-            arrow.setAttribute("aria-hidden", "true");
-            const label = mInfo.title.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
-            $("moodAction").replaceChildren(document.createTextNode(`Explore ${label} `), arrow);
-        }
+        if ($("moodAction")) $("moodAction").innerHTML = `${mInfo.action} <i class="fa-solid fa-arrow-right"></i>`;
 
         // Notify backend of mood change via WebSockets
         MehfilSocket.setMood(mood);
@@ -708,7 +702,6 @@
 
     // Auto next track when song finishes
     window.onSongEnded = function () {
-        if (window.isMehfilRoomActive?.()) return;
         if (state.isRepeat) {
             playSongAtIndex(state.currentIndex, true);
         } else if (state.isPersonalRadio && !state.isShuffle &&
@@ -775,15 +768,6 @@
     ===================================================== */
     function attachRadioModeToggle() {
         const badge = $("radioModeBadge");
-        const menuButton = $("radioModeMenu");
-        const cardButton = $("radioCardMode");
-        if (cardButton && badge) cardButton.addEventListener("click", () => badge.click());
-        if (menuButton && badge) {
-            menuButton.addEventListener("click", () => {
-                badge.click();
-                $("closeMenu")?.click();
-            });
-        }
         if (badge) {
             badge.addEventListener("click", async () => {
                 personalRadioRequestVersion++;
@@ -807,17 +791,6 @@
 
     function updateRadioBadgeUI() {
         const badge = $("radioModeBadge");
-        const menuButton = $("radioModeMenu");
-        const cardButton = $("radioCardMode");
-        if (cardButton) {
-            cardButton.setAttribute("aria-pressed", String(state.isRadioSyncMode));
-            cardButton.querySelector("strong").textContent = state.isRadioSyncMode ? "Live radio sync" : "Solo lounge";
-            cardButton.querySelector("small").textContent = state.isRadioSyncMode ? "Tap to return to solo listening" : "Join synchronized live radio";
-        }
-        if (menuButton) {
-            menuButton.setAttribute("aria-pressed", String(state.isRadioSyncMode));
-            menuButton.querySelector("span").textContent = state.isRadioSyncMode ? "Leave live radio" : "Join live radio";
-        }
         if (!badge) return;
         badge.classList.toggle("active-radio", state.isRadioSyncMode);
         const text = badge.querySelector(".mode-text");
@@ -833,18 +806,6 @@
         if (state.currentSong && String(state.currentSong.id) === String(incoming.id)) return;
         window.showMehfilToast(`📻 Radio Station: "${incoming.title}"`);
         playSong(incoming, true, Math.max(0, Number(radioState.elapsedSeconds) || 0));
-    };
-
-    window.applyMehfilRoomPlayback = function (room) {
-        if (!room?.song) return;
-        state.isRadioSyncMode = false;
-        state.isPersonalRadio = false;
-        updateRadioBadgeUI();
-        updatePersonalRadioButtonUI();
-        if (String(state.currentSong?.id) !== String(room.song.id)) {
-            playSong(room.song, false, room.position);
-        }
-        MehfilAudioPlayer.syncPlayback(room.position, room.playing);
     };
 
     /* =====================================================
@@ -867,10 +828,6 @@
         document.querySelectorAll("a[href='#explore']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("exploreModal"); loadExploreSongs(); }));
         document.querySelectorAll("a[href='#requests']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("requestsModal"); loadRequests(); }));
         document.querySelectorAll("a[href='#community']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("communityModal"); startCommunityPolling(); loadCommunityMessages(); }));
-        document.querySelector(".together-action")?.addEventListener("click", () => {
-            const panel = document.getElementById("roomPanel");
-            if (panel) panel.open = true;
-        });
         document.querySelectorAll("a[href='#favorites']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("favoritesModal"); loadMusicLibrary(); }));
         const viewAllRecent = $("viewAllRecent");
         if (viewAllRecent) {

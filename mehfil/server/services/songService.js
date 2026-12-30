@@ -105,18 +105,18 @@ class SongService {
     return db.getRandomSong(mood);
   }
 
-  async recordPlay(id, userId, mood) {
+  recordPlay(id, userId, mood) {
     const numericId = Number(id);
     if (Number.isInteger(numericId) && numericId > 0) {
-      await db.incrementPlays(numericId);
+      db.incrementPlays(numericId);
     }
     const selectedMood = Object.prototype.hasOwnProperty.call(config.moods, mood)
       ? mood
       : (db.getSongById(id)?.mood || 'love');
-    if (userId) await db.recordListening(userId, id, selectedMood);
+    if (userId) db.recordListening(userId, id, selectedMood);
   }
 
-  async getPersonalizedSongs(userId, preferredMood = 'love', limit = 20, recentSongIds = []) {
+  getPersonalizedSongs(userId, preferredMood = 'love', limit = 20, recentSongIds = []) {
     const safeLimit = Math.max(1, Math.min(30, Math.floor(Number(limit) || 20)));
     const mood = Object.prototype.hasOwnProperty.call(config.moods, preferredMood)
       ? preferredMood
@@ -124,7 +124,8 @@ class SongService {
     const catalog = db.getSongs({ limit: 300 });
     if (!catalog.length) return [];
 
-    const [history, favorites] = await Promise.all([db.getListeningHistory(userId, 120), db.getFavorites(userId)]);
+    const history = db.getListeningHistory(userId, 120);
+    const favorites = db.getFavorites(userId);
     const favoriteIds = new Set(favorites.map(song => Number(song.id)));
     const moodAffinity = new Map();
     const trackAffinity = new Map();

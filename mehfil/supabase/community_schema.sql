@@ -22,11 +22,6 @@ create index if not exists idx_community_messages_timestamp
 -- Keep this table server-only. The Express API validates the MEHFIL client
 -- identity and enforces owner-only edit/delete operations.
 alter table public.community_messages enable row level security;
--- Existing installations may have an older table created before these columns.
-alter table public.community_messages add column if not exists owner_id text;
-alter table public.community_messages add column if not exists edited_at bigint;
-revoke all on table public.community_messages from anon, authenticated;
-grant select, insert, update, delete on table public.community_messages to service_role;
 
 -- Intentionally no anon/authenticated policies. Server-side service_role
 -- access bypasses RLS; do not put that key in client-side code.
@@ -46,17 +41,3 @@ $$;
 
 revoke all on function public.like_community_message(bigint) from public, anon, authenticated;
 grant execute on function public.like_community_message(bigint) to service_role;
-
--- Room chat is accessed only through the server after a socket joins the room.
-create table if not exists public.room_messages (
-  id text primary key,
-  room_code text not null check (room_code ~ '^[A-F0-9]{8}$'),
-  user_name text not null check (char_length(user_name) between 1 and 32),
-  text text not null check (char_length(text) between 1 and 1000),
-  created_at bigint not null
-);
-create index if not exists idx_room_messages_code_time
-  on public.room_messages (room_code, created_at desc);
-alter table public.room_messages enable row level security;
-revoke all on table public.room_messages from anon, authenticated;
-grant select, insert, update, delete on table public.room_messages to service_role;

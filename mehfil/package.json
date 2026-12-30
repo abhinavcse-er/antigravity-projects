@@ -5,14 +5,9 @@
   "main": "server/index.js",
   "type": "commonjs",
   "scripts": {
-    "db:neon:init": "node scripts/init-neon.js",
-    "db:neon:check": "node scripts/check-neon.js",
-    "test:production": "node scripts/smoke-production.js",
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "test": "node --test",
-    "test:responsive": "node scripts/responsive-check.js",
-    "db:neon:presence-check": "node scripts/check-neon-presence.js"
+    "test": "node --test"
   },
   "keywords": [
     "mehfil",
@@ -30,15 +25,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "pg": "8.23.1",
     "serverless-http": "^4.0.0",
     "socket.io": "^4.8.1"
-  },
-  "devDependencies": {
-    "playwright": "1.66.1",
-    "socket.io-client": "4.8.1"
-  },
-  "engines": {
-    "node": ">=22.13.0"
   }
 }

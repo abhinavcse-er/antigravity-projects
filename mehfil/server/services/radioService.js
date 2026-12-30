@@ -16,12 +16,6 @@ class RadioService {
     this.startRadio();
   }
 
-  stop() {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    this.io = null;
-  }
-
   loadPlaylist() {
     const allSongs = db.getSongs({ limit: 100 });
     if (allSongs.length > 0) {

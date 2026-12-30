@@ -37,40 +37,13 @@ async function request(path, { method = 'GET', body, prefer } = {}) {
   }
   if (!response.ok) {
     const message = data && (data.message || data.details || data.hint);
-    const error = new Error('[SUPABASE] ' + (message || ('Request failed (' + response.status + ').')));
-    error.status = response.status;
-    error.code = data?.code;
-    throw error;
+    throw new Error('[SUPABASE] ' + (message || ('Request failed (' + response.status + ').')));
   }
   return data;
 }
 
 module.exports = {
   enabled: configured,
-  async checkHealth() {
-    if (!configured) return { ok: true, mode: 'sqlite' };
-    try {
-      await request('community_messages?select=id&limit=1');
-      await request('room_messages?select=id&limit=1');
-      return { ok: true, mode: 'supabase' };
-    } catch (error) {
-      const code = error.cause?.code || error.code;
-      const reason = code === 'ENOTFOUND' || code === 'EAI_AGAIN' ? 'dns'
-        : error.status === 401 || error.status === 403 ? 'credentials_or_grants'
-        : code === 'PGRST205' || code === '42P01' || error.status === 404 ? 'schema'
-        : error.name === 'TimeoutError' ? 'timeout' : 'connection';
-      return { ok: false, mode: 'supabase', reason };
-    }
-  },
-  async getRoomMessages(code) {
-    const query = new URLSearchParams({ room_code: 'eq.' + code, select: '*', order: 'created_at.desc', limit: '100' });
-    const rows = await request('room_messages?' + query);
-    return (Array.isArray(rows) ? rows : []).reverse();
-  },
-  async addRoomMessage(message) {
-    const rows = await request('room_messages?select=*', { method: 'POST', prefer: 'return=representation', body: message });
-    return Array.isArray(rows) ? rows[0] : null;
-  },
   async getMessages(limit = 40) {
     const safeLimit = Math.max(1, Math.min(100, Math.floor(Number(limit) || 40)));
     const rows = await request('community_messages?select=*&order=timestamp.desc,id.desc&limit=' + safeLimit);

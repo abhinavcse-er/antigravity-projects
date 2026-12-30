@@ -2,8 +2,6 @@ const presenceService = require('../services/presenceService');
 const radioService = require('../services/radioService');
 const db = require('../db/database');
 const communityService = require('../services/communityService');
-const supabaseCommunity = require('../services/communityStorage');
-const { attachRooms } = require('./rooms');
 
 let presenceBroadcastTimer = null;
 const socketEventWindows = new Map();
@@ -20,124 +18,92 @@ function allowSocketEvent(socket, eventName, max = 8, windowMs = 10000) {
   return bucket.count <= max;
 }
 
+// Coalesce connection and mood bursts into one audience update instead of
+// broadcasting a full presence snapshot for every individual socket event.
 function schedulePresenceBroadcast(io) {
   if (presenceBroadcastTimer) return;
-  presenceBroadcastTimer = setTimeout(async () => {
+  presenceBroadcastTimer = setTimeout(() => {
     presenceBroadcastTimer = null;
-    try {
-      io.emit('presence:update', await presenceService.getStats());
-    } catch (error) {
-      console.error('[PRESENCE] Broadcast failed:', error.code || error.name);
-    }
+    io.emit('presence:update', presenceService.getStats());
   }, 300);
 }
 
 function setupSockets(io) {
-  io.on('connection', socket => {
-    attachRooms(io, socket);
+  io.on('connection', (socket) => {
     const initialMood = socket.handshake.query.mood || 'love';
     const clientKey = socket.handshake.auth?.userId || socket.handshake.query.userId || socket.id;
-    const clientReady = presenceService.addClient(socket.id, initialMood, clientKey);
-    const getActiveClient = async () => {
-      await clientReady;
-      return presenceService.getClient(socket.id);
-    };
+    const client = presenceService.addClient(socket.id, initialMood, clientKey);
 
-    clientReady.then(async client => {
-      socket.emit('presence:welcome', {
-        user: client,
-        stats: await presenceService.getStats(),
-        radio: radioService.getCurrentState()
-      });
-      schedulePresenceBroadcast(io);
-    }).catch(error => {
-      console.error('[PRESENCE] Socket initialization failed:', error.code || error.name);
-      socket.disconnect(true);
+    // The joining client receives its own current snapshot in the welcome event.
+    socket.emit('presence:welcome', {
+      user: client,
+      stats: presenceService.getStats(),
+      radio: radioService.getCurrentState()
+    });
+    schedulePresenceBroadcast(io);
+
+    socket.on('mood:change', (newMood) => {
+      const updated = presenceService.updateClientMood(socket.id, newMood);
+      if (updated) schedulePresenceBroadcast(io);
     });
 
-    socket.on('mood:change', async newMood => {
-      try {
-        await clientReady;
-        const updated = await presenceService.updateClientMood(socket.id, newMood);
-        if (updated) schedulePresenceBroadcast(io);
-      } catch (error) {
-        console.error('[PRESENCE] Mood update failed:', error.code || error.name);
-      }
-    });
-
-    socket.on('community:message', async (data = {}) => {
+    socket.on('community:message', (data = {}) => {
       if (!allowSocketEvent(socket, 'community:message', 5)) return;
-      if (!data || typeof data !== 'object') return;
+      const client = presenceService.getClient(socket.id);
+      const message = communityService.normalizeCommunityMessage(data, {
+        userName: client?.nickname || 'Musafir',
+        userAvatar: client?.avatar || '🎶',
+        mood: client?.mood || 'love'
+      });
+      if (!message) return;
+
+      const ownerId = String(socket.handshake.auth?.userId || '').trim();
+      if (!/^[a-zA-Z0-9_-]{6,100}$/.test(ownerId)) return;
       try {
-        const activeClient = await getActiveClient();
-        const message = communityService.normalizeCommunityMessage(data, {
-          userName: activeClient?.nickname || 'Musafir',
-          userAvatar: activeClient?.avatar || '🎶',
-          mood: activeClient?.mood || 'love'
-        });
-        if (!message) return;
-        const ownerId = String(socket.handshake.auth?.userId || '').trim();
-        if (!/^[a-zA-Z0-9_-]{6,100}$/.test(ownerId)) return;
-        const newMsg = supabaseCommunity.enabled
-          ? await supabaseCommunity.addMessage({ ...message, ownerId })
-          : db.addCommunityMessage({ ...message, ownerId });
+        const newMsg = db.addCommunityMessage({ ...message, ownerId });
         if (newMsg) {
           const { ownerId: privateOwnerId, ...publicMessage } = newMsg;
           io.emit('community:message', publicMessage);
         }
       } catch (error) {
-        console.error('[COMMUNITY] Socket message could not be saved:', error.code || error.name);
+        console.error('[COMMUNITY] Socket message could not be saved:', error);
       }
     });
 
-    socket.on('community:reaction', async reaction => {
+    socket.on('community:reaction', (reaction = {}) => {
       if (!allowSocketEvent(socket, 'community:reaction', 12)) return;
-      if (!reaction || typeof reaction !== 'object') return;
-      try {
-        const client = await getActiveClient();
-        const allowedReactions = new Set(['❤️', '☕', '🎶', '🌧️', '🥀', '🔥']);
-        const value = allowedReactions.has(reaction.type) ? reaction.type : '❤️';
-        io.emit('community:reaction', {
-          reaction: value,
-          user: client?.nickname || 'Dost',
-          timestamp: Date.now()
-        });
-      } catch (error) {
-        console.error('[PRESENCE] Reaction identity lookup failed:', error.code || error.name);
-      }
+      const client = presenceService.getClient(socket.id);
+      const allowedReactions = new Set(['❤️', '☕', '🎶', '🌧️', '🥀', '🔥']);
+      const value = allowedReactions.has(reaction.type) ? reaction.type : '❤️';
+      io.emit('community:reaction', {
+        reaction: value,
+        user: client?.nickname || 'Dost',
+        timestamp: Date.now()
+      });
     });
 
-    socket.on('request:new', async (data = {}) => {
+    socket.on('request:new', (data = {}) => {
       if (!allowSocketEvent(socket, 'request:new', 3, 60000)) return;
-      if (!data || typeof data !== 'object') return;
-      try {
-        const client = await getActiveClient();
-        const songTitle = typeof data.songTitle === 'string' ? data.songTitle.trim().slice(0, 160) : '';
-        if (!songTitle) return;
-        const newRequest = await db.addRequest({
-          songTitle,
-          artist: String(data.artist || '').slice(0, 100),
-          mood: data.mood || client?.mood || 'love',
-          requesterName: String(data.requesterName || client?.nickname || 'Mehfil Dost').slice(0, 60),
-          dedication: String(data.dedication || '').slice(0, 500)
-        });
-        io.emit('request:new', newRequest);
-      } catch {
-        socket.emit('request:error', 'Request storage is unavailable.');
-      }
+      const client = presenceService.getClient(socket.id);
+      const songTitle = typeof data.songTitle === 'string' ? data.songTitle.trim().slice(0, 160) : '';
+      if (!songTitle) return;
+      const newRequest = db.addRequest({
+        songTitle,
+        artist: String(data.artist || '').slice(0, 100),
+        mood: data.mood || client?.mood || 'love',
+        requesterName: String(data.requesterName || client?.nickname || 'Mehfil Dost').slice(0, 60),
+        dedication: String(data.dedication || '').slice(0, 500)
+      });
+      io.emit('request:new', newRequest);
     });
 
-    socket.on('request:vote', async requestId => {
+    socket.on('request:vote', (requestId) => {
       if (!allowSocketEvent(socket, 'request:vote', 10)) return;
-      try {
-        const updated = await db.voteRequest(requestId);
-        if (updated) io.emit('request:vote', updated);
-      } catch {
-        socket.emit('request:error', 'Request storage is unavailable.');
-      }
+      const updated = db.voteRequest(requestId);
+      if (updated) io.emit('request:vote', updated);
     });
 
-    socket.on('radio:sync', callback => {
+    socket.on('radio:sync', (callback) => {
       if (typeof callback === 'function') callback(radioService.getCurrentState());
     });
 
@@ -145,9 +111,8 @@ function setupSockets(io) {
       for (const key of socketEventWindows.keys()) {
         if (key.startsWith(socket.id + ':')) socketEventWindows.delete(key);
       }
-      presenceService.removeClient(socket.id).then(() => schedulePresenceBroadcast(io)).catch(error => {
-        console.error('[PRESENCE] Disconnect cleanup failed:', error.code || error.name);
-      });
+      presenceService.removeClient(socket.id);
+      schedulePresenceBroadcast(io);
     });
   });
 }

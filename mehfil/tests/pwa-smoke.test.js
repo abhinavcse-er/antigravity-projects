@@ -69,7 +69,7 @@ test("service worker references existing app-shell assets and bypasses live endp
     const assets = [...block[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
     assert.ok(assets.length >= 10, "Expected the complete MEHFIL app shell");
     for (const asset of assets) {
-        const localPath = path.join(clientRoot, asset.replace(/^\//, "").split("?")[0]);
+        const localPath = path.join(clientRoot, asset.replace(/^\//, ""));
         assert.ok(fs.existsSync(localPath), "Missing service-worker asset: " + asset);
     }
 
@@ -96,8 +96,6 @@ test("local HTML script, stylesheet and icon references resolve", () => {
         .filter(value => value && !/^(?:[a-z]+:|#|\/\/)/i.test(value));
 
     for (const reference of references) {
-        // Socket.IO serves its client bundle from the attached HTTP server.
-        if (reference === "/socket.io/socket.io.js") continue;
         const localPath = path.join(clientRoot, reference.replace(/^\//, "").split("?")[0]);
         assert.ok(fs.existsSync(localPath), "Missing local HTML reference: " + reference);
     }

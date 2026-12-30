@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>MEHFIL | Indian Mood Radio, Live Music Lounge & Song Requests</title>
 
@@ -15,7 +15,6 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23f36b9c'/%3E%3Cstop offset='1' stop-color='%23a65bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%23140920'/%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='none' stroke='url(%23g)' stroke-width='2'/%3E%3Cpath d='M15 28h5l5-8 7 24 7-19 5 11h5' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='18' r='4' fill='%23f36b9c'/%3E%3C/svg%3E">
     <meta name="msapplication-TileColor" content="#140920">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="/icons/mehfil-mark.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -67,10 +66,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 
     <!-- FONT AWESOME -->
-    <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css">
-    <link rel="stylesheet" href="/vendor/fontawesome/css/solid.min.css">
-    <link rel="stylesheet" href="/vendor/fontawesome/css/regular.min.css">
-    <link rel="stylesheet" href="/vendor/fontawesome/css/brands.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 
     <style>
@@ -90,7 +86,6 @@
     <!-- MAIN CSS -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/modals.css">
-    <link rel="stylesheet" href="css/lounge.css?v=5">
 </head>
 
 <body class="mood-love">
@@ -117,7 +112,7 @@
             <!-- BRAND -->
             <a href="#" class="brand" aria-label="MEHFIL Home">
                 <div class="brand-icon">
-                    <img src="/icons/mehfil-mark.svg" alt="" width="36" height="36">
+                    <i class="fa-solid fa-radio"></i>
                 </div>
                 <div class="brand-text">
                     <h1>MEHFIL</h1>
@@ -246,13 +241,10 @@
 
                 <!-- MOOD INTRO -->
                 <div class="mood-intro">
-                    <span class="you-are">MOOD LOUNGE</span>
+                    <span class="you-are">YOU ARE IN</span>
                     <h2 id="moodTitle">LOVE</h2>
                     <p id="moodQuote">“Pyaar ke gaane, dil se dil tak.”</p>
-                    <div class="mood-actions">
-                        <button id="moodAction" class="mood-action">Explore Love <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-                        <a class="together-action" href="#community"><i class="fa-solid fa-headphones-simple" aria-hidden="true"></i> Listen together</a>
-                    </div>
+                    <button id="moodAction" class="mood-action">WHY LOVE? <i class="fa-solid fa-arrow-right"></i></button>
                 </div>
 
                 <!-- AUDIO WAVE -->
@@ -332,12 +324,6 @@
                         </div>
 
                     </div>
-
-                    <button type="button" id="radioCardMode" class="radio-card-mode" aria-pressed="false">
-                        <span class="radio-card-symbol" aria-hidden="true"><i class="fa-solid fa-radio"></i></span>
-                        <span><strong>Solo lounge</strong><small>Join synchronized live radio</small></span>
-                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                    </button>
 
                 </div>
 
@@ -632,73 +618,6 @@
                 <button class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                  <details class="room-panel" id="roomPanel">
-                      <svg class="room-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                          <symbol id="room-icon-headphones" viewBox="0 0 24 24">
-                              <path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm18 0h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/>
-                              <path class="room-shine" d="M9 11v3m3-6v9m3-6v3"/>
-                          </symbol>
-                          <symbol id="room-icon-create" viewBox="0 0 24 24">
-                              <circle cx="10" cy="12" r="8"/><circle class="room-shine" cx="10" cy="12" r="3"/>
-                              <path class="room-shine" d="M19 3v6m-3-3h6"/>
-                          </symbol>
-                          <symbol id="room-icon-join" viewBox="0 0 24 24">
-                              <path d="M13 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
-                              <path class="room-shine" d="M3 12h13m-5-5 5 5-5 5"/>
-                          </symbol>
-                          <symbol id="room-icon-play" viewBox="0 0 24 24">
-                              <circle cx="12" cy="12" r="9"/><path class="room-shine" d="m10 8 6 4-6 4z"/>
-                          </symbol>
-                          <symbol id="room-icon-pause" viewBox="0 0 24 24">
-                              <circle cx="12" cy="12" r="9"/><path class="room-shine" d="M10 8v8m4-8v8"/>
-                          </symbol>
-                          <symbol id="room-icon-chat" viewBox="0 0 24 24">
-                              <path d="M20 5H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3l4 3v-3h9a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/>
-                              <path class="room-shine" d="M7 12h1m4-2v4m4-2h1"/>
-                          </symbol>
-                      </svg>
-                      <summary>
-                          <span class="room-card-icon"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-headphones"/></svg></span>
-                          <span class="room-card-heading"><strong>Listen together</strong><small>Private rooms · shared music &amp; chat</small></span>
-                          <span class="room-card-chevron" aria-hidden="true">⌄</span>
-                      </summary>
-                      <div class="room-connection" id="roomConnection" role="status"><span></span><b>Connecting to live radio</b></div>
-                      <p>Create a room or join with an 8-character code.</p>
-                      <div id="roomLobby">
-                          <button type="button" id="roomCreate" class="send-msg-btn"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-create"/></svg>Create room</button>
-                          <div class="room-or"><span>or join a room</span></div>
-                          <form id="roomJoinForm" class="room-row">
-                              <input id="roomCode" class="form-control" placeholder="8-character room code" maxlength="8" aria-label="Room code" required>
-                              <button class="send-msg-btn" type="submit"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-join"/></svg>Join</button>
-                          </form>
-                      </div>
-                      <div id="roomActive" hidden>
-                          <p id="roomInfo" role="status"></p>
-                          <button type="button" id="roomCopy" class="send-msg-btn">Copy room code</button>
-                          <p id="roomTrack"></p>
-                          <div class="room-row">
-                              <button type="button" id="roomAudio" class="send-msg-btn">Enable audio</button>
-                              <button type="button" id="roomLeave" class="send-msg-btn">Leave</button>
-                          </div>
-                          <div id="roomHostControls" hidden>
-                              <div class="room-row">
-                                  <button type="button" id="roomPlay" class="send-msg-btn"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-play"/></svg>Play</button>
-                                  <button type="button" id="roomPause" class="send-msg-btn"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-pause"/></svg>Pause</button>
-                              </div>
-                              <label>Seek (seconds) <input id="roomSeek" type="range" min="0" max="240" value="0"></label>
-                              <div class="room-row">
-                                  <select id="roomSong" class="form-control" aria-label="Choose next room track"></select>
-                                  <button type="button" id="roomChange" class="send-msg-btn">Change</button>
-                              </div>
-                          </div>
-                          <div id="roomMessages" class="room-messages" role="log" aria-live="polite" aria-label="Room chat"></div>
-                          <form id="roomChatForm" class="room-row">
-                              <input id="roomText" class="form-control" placeholder="Message this room" maxlength="1000" required aria-label="Room message">
-                              <button class="send-msg-btn" type="submit"><svg class="room-icon" aria-hidden="true"><use href="#room-icon-chat"/></svg>Send</button>
-                          </form>
-                      </div>
-                      <p id="roomStatus" role="status" aria-live="polite"></p>
-                  </details>
                 <div class="community-chat-wrap">
                     <div class="community-live-note">
                         <span class="community-live-dot" aria-hidden="true"></span>
@@ -833,9 +752,6 @@
         <a href="#community"><i class="fa-solid fa-users"></i> Community</a>
         <a href="#favorites"><i class="fa-regular fa-heart"></i> My Library</a>
         <a href="#about"><i class="fa-solid fa-circle-info"></i> About</a>
-        <button type="button" id="radioModeMenu" class="mobile-radio-mode" aria-pressed="false">
-            <i class="fa-solid fa-radio" aria-hidden="true"></i> <span>Join live radio</span>
-        </button>
         <button type="button" class="pwa-install-button" id="installAppButton" data-pwa-install hidden>
             <i class="fa-solid fa-download" aria-hidden="true"></i>
             <span>Install MEHFIL</span>
@@ -843,15 +759,14 @@
     </div>
 
     <!-- SOCKET.IO CLIENT SCRIPT -->
-    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 
     <!-- PROJECT SCRIPTS -->
     <script src="js/api.js"></script>
-    <script src="js/socket.js?v=6"></script>
+    <script src="js/socket.js"></script>
     <script src="js/player.js"></script>
     <script src="js/visualizer.js"></script>
-    <script src="js/app.js?v=5"></script>
-    <script src="js/rooms.js?v=5"></script>
+    <script src="js/app.js"></script>
     <script src="js/pwa.js"></script>
 
 </body>

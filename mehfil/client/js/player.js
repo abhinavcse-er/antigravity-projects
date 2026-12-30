@@ -259,16 +259,6 @@ const MehfilAudioPlayer = (function () {
         }
     }
 
-    function syncPlayback(seconds, shouldPlay) {
-        if (!ytReady || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
-        const current = Number(ytPlayer.getCurrentTime()) || 0;
-        if (Math.abs(current - seconds) > 2 && typeof ytPlayer.seekTo === "function") {
-            ytPlayer.seekTo(seconds, true);
-        }
-        if (shouldPlay && !isPlaying) play();
-        if (!shouldPlay && isPlaying) pause();
-    }
-
     function seek(percentage) {
         if (!ytPlayer || typeof ytPlayer.getDuration !== "function") return;
         const duration = ytPlayer.getDuration() || (currentSong ? currentSong.duration : 240);
@@ -380,7 +370,6 @@ const MehfilAudioPlayer = (function () {
         play,
         pause,
         toggle,
-        syncPlayback,
         seek,
         setVolume,
         toggleMute,

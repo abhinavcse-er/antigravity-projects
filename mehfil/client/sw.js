@@ -4,30 +4,20 @@
    ========================================================= */
 "use strict";
 
-const CACHE_NAME = "mehfil-shell-v6";
+const CACHE_NAME = "mehfil-shell-v1";
 const APP_SHELL = [
     "/",
     "/index.html",
     "/manifest.webmanifest",
     "/css/style.css",
     "/css/modals.css",
-    "/css/lounge.css?v=5",
-    "/vendor/fontawesome/css/fontawesome.min.css",
-    "/vendor/fontawesome/css/solid.min.css",
-    "/vendor/fontawesome/css/regular.min.css",
-    "/vendor/fontawesome/css/brands.min.css",
-    "/vendor/fontawesome/webfonts/fa-solid-900.woff2",
-    "/vendor/fontawesome/webfonts/fa-regular-400.woff2",
-    "/vendor/fontawesome/webfonts/fa-brands-400.woff2",
     "/js/api.js",
-    "/js/socket.js?v=6",
+    "/js/socket.js",
     "/js/player.js",
     "/js/visualizer.js",
-    "/js/app.js?v=5",
-    "/js/rooms.js?v=5",
+    "/js/app.js",
     "/js/pwa.js",
     "/icons/icon-192.png",
-    "/icons/mehfil-mark.svg",
     "/icons/icon-512.png",
     "/icons/apple-touch-icon.png"
 ];
