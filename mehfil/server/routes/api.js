@@ -62,6 +62,7 @@ router.get('/health/presence', asyncRoute(async (req, res) => {
 
 router.get('/health/ready', asyncRoute(async (req, res) => {
   const storage = await supabaseCommunity.checkHealth();
+  const presence = await presenceService.health();
   const localAllowed = process.env.NODE_ENV !== 'production' || process.env.ALLOW_LOCAL_COMMUNITY_STORAGE === 'true';
   const local = db.getStorageStatus();
   let remoteLibraryHealthy = false;
@@ -71,9 +72,10 @@ router.get('/health/ready', asyncRoute(async (req, res) => {
   const localPersistent = process.env.NODE_ENV !== 'production' || remoteLibraryHealthy ||
     (local.engine === 'sqlite' && local.configured && local.writable) ||
     process.env.ALLOW_EPHEMERAL_LOCAL_DB === 'true';
-  const ready = storage.ok && (storage.mode !== 'sqlite' || localAllowed) && localPersistent;
+  const ready = storage.ok && presence.ok && (storage.mode !== 'sqlite' || localAllowed) && localPersistent;
   res.setHeader('Cache-Control', 'no-store');
-  res.status(ready ? 200 : 503).json({ ready, storage: storage.mode,
+  res.status(ready ? 200 : 503).json({ ready, storage: storage.mode, presence: presence.mode,
+    ...(!presence.ok ? { presenceReason: 'shared_presence_unavailable' } : {}),
     ...(!localPersistent ? { reason: 'persistent_local_database_required' } : {}) });
 }));
 
