@@ -171,7 +171,7 @@ class PresenceService {
   }
 
   async health() {
-    if (!this.pool) return { ok: true, mode: 'memory' };
+    if (!this.pool) return { ok: process.env.RENDER !== 'true', mode: 'memory' };
     await this.pool.query('SELECT COUNT(*) FROM mehfil.live_presence');
     return { ok: true, mode: 'neon' };
   }
