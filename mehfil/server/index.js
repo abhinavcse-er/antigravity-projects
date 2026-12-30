@@ -81,6 +81,12 @@ async function start() {
     await promisify(execFile)(process.execPath, [path.join(__dirname, '../scripts/check-neon-library.js')], { timeout: 90000 });
     console.log('[NEON] Library CRUD verification passed.');
   }
+  if (process.env.VERIFY_NEON_PRESENCE_ON_START === 'true') {
+    if (!process.env.NEON_DATABASE_URL) throw new Error('Neon is required for presence verification');
+    const { execFile } = require('node:child_process');
+    const { promisify } = require('node:util');
+    await promisify(execFile)(process.execPath, [path.join(__dirname, '../scripts/check-neon-presence.js')], { timeout: 30000 });
+  }
   setupSockets(io);
   radioService.init(io);
   server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
