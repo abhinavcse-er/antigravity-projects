@@ -9,6 +9,7 @@ class PresenceService {
   constructor() {
     this.clients = new Map();
     this.socketToClient = new Map();
+    this.lastCleanupAt = 0;
     this.pool = process.env.NEON_DATABASE_URL ? createNeonPool(process.env.NEON_DATABASE_URL) : null;
   }
 
@@ -149,7 +150,10 @@ class PresenceService {
     const now = Date.now();
     const moods = { love: 0, dard: 0, sukoon: 0, safar: 0, happy: 0, 'late-night': 0 };
     if (this.pool) {
-      await this.pool.query('DELETE FROM mehfil.live_presence WHERE last_seen_ms < $1', [now - HEARTBEAT_TTL_MS]);
+      if (now - this.lastCleanupAt >= 30000) {
+        await this.pool.query('DELETE FROM mehfil.live_presence WHERE last_seen_ms < $1', [now - HEARTBEAT_TTL_MS]);
+        this.lastCleanupAt = now;
+      }
       const result = await this.pool.query(
         'SELECT mood,COUNT(*)::int AS count FROM mehfil.live_presence ' +
         'WHERE last_seen_ms >= $1 GROUP BY mood',
