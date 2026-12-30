@@ -54,6 +54,12 @@ router.get('/health/community-storage', asyncRoute(async (req, res) => {
   res.status(health.ok ? 200 : 503).json(health);
 }));
 
+router.get('/health/presence', asyncRoute(async (req, res) => {
+  const health = await presenceService.health();
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(health.ok ? 200 : 503).json(health);
+}));
+
 router.get('/health/ready', asyncRoute(async (req, res) => {
   const storage = await supabaseCommunity.checkHealth();
   const localAllowed = process.env.NODE_ENV !== 'production' || process.env.ALLOW_LOCAL_COMMUNITY_STORAGE === 'true';
@@ -76,7 +82,9 @@ function schedulePresenceBroadcast(io) {
   if (!io || presenceBroadcastTimer) return;
   presenceBroadcastTimer = setTimeout(() => {
     presenceBroadcastTimer = null;
-    io.emit('presence:update', presenceService.getStats());
+    presenceService.getStats().then(stats => io.emit('presence:update', stats)).catch(error => {
+      console.error('[PRESENCE] Broadcast failed:', error.code || error.name);
+    });
   }, 500);
 }
 
@@ -91,14 +99,14 @@ router.post('/presence/heartbeat', heartbeatLimiter, asyncRoute(async (req, res)
   }
 
   const mood = String(req.body?.mood || 'love');
-  const stats = presenceService.heartbeat(clientKey, mood);
+  const stats = await presenceService.heartbeat(clientKey, mood);
   schedulePresenceBroadcast(req.app.get('io'));
   res.json({ ok: true, stats });
 }));
 
 // GET /api/status
 router.get('/status', asyncRoute(async (req, res) => {
-  const stats = presenceService.getStats();
+  const stats = await presenceService.getStats();
   const radio = radioService.getCurrentState();
   res.json({
     status: 'online',
@@ -116,7 +124,7 @@ router.get('/status', asyncRoute(async (req, res) => {
 
 // GET /api/moods
 router.get('/moods', asyncRoute(async (req, res) => {
-  const stats = presenceService.getStats();
+  const stats = await presenceService.getStats();
   const result = Object.values(config.moods).map(m => ({
     ...m,
     listeners: stats.moods[m.id] || 0
