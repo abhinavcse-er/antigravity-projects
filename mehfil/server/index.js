@@ -9,6 +9,7 @@ const apiRouter = require('./routes/api');
 const setupSockets = require('./sockets/socketHandler');
 const radioService = require('./services/radioService');
 const communityStorage = require('./services/communityStorage');
+const presenceService = require('./services/presenceService');
 const db = require('./db/database');
 
 const app = express();
@@ -72,6 +73,7 @@ const PORT = config.port;
 async function start() {
   await communityStorage.initialize?.();
   await db.initializeRemote();
+  await presenceService.initialize();
   if (process.env.VERIFY_NEON_LIBRARY_ON_START === 'true') {
     if (!process.env.NEON_DATABASE_URL) throw new Error('Neon is required for verification');
     const { execFile } = require('node:child_process');
@@ -98,7 +100,7 @@ function shutdown(code = 0) {
   const deadline = setTimeout(() => process.exit(1), 10000);
   deadline.unref();
   io.close(async () => {
-    try { await Promise.all([communityStorage.close?.(), db.close()]); }
+    try { await Promise.all([communityStorage.close?.(), presenceService.close(), db.close()]); }
     catch { code = 1; }
     clearTimeout(deadline);
     process.exit(code);
