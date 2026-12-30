@@ -11,7 +11,8 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test",
-    "test:responsive": "node scripts/responsive-check.js"
+    "test:responsive": "node scripts/responsive-check.js",
+    "db:neon:presence-check": "node scripts/check-neon-presence.js"
   },
   "keywords": [
     "mehfil",
