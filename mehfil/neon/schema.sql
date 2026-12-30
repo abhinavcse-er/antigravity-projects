@@ -23,6 +23,15 @@ CREATE TABLE IF NOT EXISTS mehfil.room_messages (
   created_at bigint NOT NULL
 );
 CREATE INDEX IF NOT EXISTS room_time_idx ON mehfil.room_messages (room_code, created_at DESC);
+CREATE TABLE IF NOT EXISTS mehfil.live_presence (
+  client_key varchar(100) PRIMARY KEY,
+  nickname varchar(80) NOT NULL,
+  avatar varchar(12) NOT NULL,
+  mood varchar(20) NOT NULL CHECK (mood IN ('love','dard','sukoon','safar','happy','late-night')),
+  joined_at_ms bigint NOT NULL,
+  last_seen_ms bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS live_presence_last_seen_idx ON mehfil.live_presence (last_seen_ms);
 REVOKE ALL ON ALL TABLES IN SCHEMA mehfil FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA mehfil FROM PUBLIC;
 COMMIT;
