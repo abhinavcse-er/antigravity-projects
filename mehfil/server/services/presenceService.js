@@ -71,7 +71,8 @@ class PresenceService {
   }
 
   async addClient(socketId, initialMood = 'love', clientKey = socketId) {
-    const key = String(clientKey || socketId).slice(0, 100);
+    const suppliedKey = String(clientKey || '').trim();
+    const key = /^[a-zA-Z0-9_-]{6,100}$/.test(suppliedKey) ? suppliedKey : String(socketId).slice(0, 100);
     const client = await this.upsertClient(key, initialMood);
     if (!client) return null;
     this.clients.set(key, client);
