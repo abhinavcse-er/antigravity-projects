@@ -86,6 +86,7 @@ async function start() {
     const { execFile } = require('node:child_process');
     const { promisify } = require('node:util');
     await promisify(execFile)(process.execPath, [path.join(__dirname, '../scripts/check-neon-presence.js')], { timeout: 30000 });
+    console.log('[PRESENCE] Neon shared-presence smoke verification passed.');
   }
   setupSockets(io);
   radioService.init(io);
