@@ -41,6 +41,17 @@ const MehfilAPI = (function () {
         GET_CACHE.clear();
     }
 
+    const REQUEST_TIMEOUT_MS = 60000;
+    const GET_RETRY_DELAY_MS = 1200;
+
+    function isAbortError(error) {
+        return error?.name === "AbortError" || error?.code === 20;
+    }
+
+    function wait(ms) {
+        return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
     async function request(endpoint, options = {}) {
         const method = (options.method || "GET").toUpperCase();
         const isGet = method === "GET";
@@ -63,28 +74,80 @@ const MehfilAPI = (function () {
         }
 
         const requestPromise = (async () => {
-            const controller = new AbortController();
-            const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+            const maxAttempts = isGet ? 2 : 1;
             try {
-                const resp = await fetch(`${BASE_URL}${endpoint}`, {
-                    ...options,
-                    method,
-                    headers,
-                    signal: options.signal || controller.signal
-                });
-                if (!resp.ok) {
-                    const errData = await resp.json().catch(() => ({}));
-                    throw new Error(errData.error || `HTTP ${resp.status}`);
+                for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                    const controller = new AbortController();
+                    const externalSignal = options.signal;
+                    let timedOut = false;
+                    let externalAbortHandler = null;
+                    const timeoutId = window.setTimeout(() => {
+                        timedOut = true;
+                        controller.abort();
+                    }, REQUEST_TIMEOUT_MS);
+
+                    if (externalSignal) {
+                        if (externalSignal.aborted) {
+                            controller.abort();
+                        } else {
+                            externalAbortHandler = () => controller.abort();
+                            externalSignal.addEventListener("abort", externalAbortHandler, { once: true });
+                        }
+                    }
+
+                    try {
+                        const fetchOptions = { ...options, method, headers, signal: controller.signal };
+                        const resp = await fetch(`${BASE_URL}${endpoint}`, fetchOptions);
+
+                        if (!resp.ok) {
+                            const errData = await resp.json().catch(() => ({}));
+                            const error = new Error(errData.error || `HTTP ${resp.status}`);
+                            error.status = resp.status;
+                            error.retryable = isGet && [502, 503, 504].includes(resp.status);
+                            throw error;
+                        }
+
+                        const data = await resp.json();
+                        if (isGet) remember(cacheKey, data, ttl);
+                        else clearCache();
+                        return data;
+                    } catch (error) {
+                        if (externalSignal?.aborted) {
+                            // A caller deliberately cancelled this request; do not retry or report it as a failure.
+                            throw error;
+                        }
+
+                        const retryableNetworkError = error instanceof TypeError;
+                        const retryableTimeout = timedOut && isGet;
+                        const shouldRetry = isGet && attempt < maxAttempts &&
+                            (retryableNetworkError || retryableTimeout || error.retryable);
+
+                        if (shouldRetry) {
+                            console.warn(`[API] ${endpoint} temporarily unavailable; retrying (${attempt}/${maxAttempts - 1}).`);
+                            await wait(GET_RETRY_DELAY_MS);
+                            continue;
+                        }
+
+                        if (timedOut) {
+                            throw new Error(`API request timed out after ${REQUEST_TIMEOUT_MS / 1000}s: ${endpoint}`);
+                        }
+                        throw error;
+                    } finally {
+                        window.clearTimeout(timeoutId);
+                        if (externalSignal && externalAbortHandler) {
+                            externalSignal.removeEventListener("abort", externalAbortHandler);
+                        }
+                    }
                 }
-                const data = await resp.json();
-                if (isGet) remember(cacheKey, data, ttl);
-                else clearCache();
-                return data;
-            } catch (err) {
-                console.error(`[API Error] ${endpoint}:`, err);
-                throw err;
+                throw new Error(`API request failed: ${endpoint}`);
+            } catch (error) {
+                if (isAbortError(error) && options.signal?.aborted) {
+                    console.debug(`[API] Request cancelled by caller: ${endpoint}`);
+                } else {
+                    console.error(`[API Error] ${endpoint}:`, error);
+                }
+                throw error;
             } finally {
-                window.clearTimeout(timeoutId);
                 if (cacheKey) IN_FLIGHT.delete(cacheKey);
             }
         })();
