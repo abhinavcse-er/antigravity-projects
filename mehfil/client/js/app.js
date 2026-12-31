@@ -429,23 +429,26 @@
         try {
             const randomSong = await MehfilAPI.getRandomSong();
             if (randomSong) {
-                window.showMehfilToast(`🎲 Surprise! Playing "${randomSong.title}" (${randomSong.mood.toUpperCase()})`);
-                state.currentMood = randomSong.mood;
-                document.body.className = `mood-${randomSong.mood}`;
+                const songs = await MehfilAPI.getSongs({ mood: randomSong.mood });
+                const playableSongs = (Array.isArray(songs) ? songs : []).filter(hasUsableSource);
+                if (!playableSongs.length) return;
+
+                const selectedSong = playableSongs.find(song => String(song.id) === String(randomSong.id))
+                    || playableSongs[Math.floor(Math.random() * playableSongs.length)];
+                state.currentMood = selectedSong.mood;
+                document.body.className = `mood-${selectedSong.mood}`;
                 document.querySelectorAll(".mood-button").forEach(btn => {
-                    btn.classList.toggle("active", btn.getAttribute("data-mood") === randomSong.mood);
+                    btn.classList.toggle("active", btn.getAttribute("data-mood") === selectedSong.mood);
                 });
 
-                const mInfo = state.moodData[randomSong.mood] || state.moodData.love;
+                const mInfo = state.moodData[selectedSong.mood] || state.moodData.love;
                 if ($("moodTitle")) $("moodTitle").textContent = mInfo.title;
                 if ($("moodQuote")) $("moodQuote").textContent = mInfo.quote;
 
-                // Load mood playlist and locate random track
-                const songs = await MehfilAPI.getSongs({ mood: randomSong.mood });
-                state.songs = songs;
-                const foundIdx = songs.findIndex(s => s.id === randomSong.id);
-                state.currentIndex = foundIdx !== -1 ? foundIdx : 0;
-                playSong(randomSong, true);
+                state.songs = playableSongs;
+                state.currentIndex = Math.max(0, playableSongs.findIndex(song => String(song.id) === String(selectedSong.id)));
+                window.showMehfilToast(`🎲 Surprise! Playing "${selectedSong.title}" (${selectedSong.mood.toUpperCase()})`);
+                playSong(selectedSong, true);
             }
         } catch (err) {
             console.error("Surprise failed:", err);
