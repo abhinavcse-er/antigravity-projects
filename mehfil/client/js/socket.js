@@ -8,7 +8,7 @@ const MehfilSocket = (function () {
 
     const BACKEND_URL = "https://mehfil-backend-ing6.onrender.com";
     const API_URL = BACKEND_URL + "/api";
-    const HEARTBEAT_INTERVAL = 25000;
+    const HEARTBEAT_INTERVAL = 12000;
     const VALID_MOODS = new Set(["love", "dard", "sukoon", "safar", "happy", "late-night"]);
 
     let socket = null;
@@ -109,7 +109,8 @@ const MehfilSocket = (function () {
             console.log("[SOCKET] Connected to MEHFIL backend:", socket.id);
             const liveBadge = document.querySelector(".header-live");
             if (liveBadge) liveBadge.title = "Live audience connected and syncing";
-            sendHeartbeat();
+            // The initial heartbeat already ran in startHeartbeat(); the socket
+            // welcome event supplies the current count, so avoid a duplicate POST.
             if (window.MehfilAPI?.clearCache) window.MehfilAPI.clearCache();
             if (typeof window.onCommunitySocketReconnected === "function") {
                 window.onCommunitySocketReconnected();
