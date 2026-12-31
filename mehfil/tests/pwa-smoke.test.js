@@ -134,3 +134,21 @@ test("desktop header keeps the hamburger hidden and uses a compact install actio
     assert.match(source, /\.header \.pwa-header-install span\s*\{\s*display: none;/);
     assert.match(source, /@media \(max-width: 1240px\)/);
 });
+
+
+test("API client tolerates Render cold starts and retries safe GET requests", () => {
+    const api = read("client/js/api.js");
+    assert.match(api, /const REQUEST_TIMEOUT_MS = 60000/);
+    assert.match(api, /const maxAttempts = isGet \? 2 : 1/);
+    assert.match(api, /retryableTimeout = timedOut && isGet/);
+    assert.match(api, /externalSignal\?\.aborted/);
+    assert.match(api, /Request cancelled by caller/);
+});
+
+test("Socket.IO starts with polling and upgrades to WebSocket after connection", () => {
+    const socket = read("client/js/socket.js");
+    assert.match(socket, /transports: \["polling", "websocket"\]/);
+    assert.match(socket, /timeout: 60000/);
+    assert.match(socket, /setTimeout\(\(\) => controller\.abort\(\), 60000\)/);
+    assert.match(socket, /reconnection: true/);
+});
