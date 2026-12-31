@@ -43,7 +43,7 @@ function createRateLimiter({ windowMs = 60000, max = 30, ipMultiplier = 10 } = {
   };
 }
 const writeLimiter = createRateLimiter({ windowMs: 60000, max: 30 });
-const heartbeatLimiter = createRateLimiter({ windowMs: 60000, max: 6, ipMultiplier: 1000 });
+const heartbeatLimiter = createRateLimiter({ windowMs: 60000, max: 8, ipMultiplier: 1000 });
 const validMoods = new Set(['love', 'dard', 'sukoon', 'safar', 'happy', 'late-night']);
 const validClientId = value => /^[a-zA-Z0-9_-]{6,100}$/.test(String(value || ''));
 
