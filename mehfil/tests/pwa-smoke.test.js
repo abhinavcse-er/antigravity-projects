@@ -91,7 +91,7 @@ test("desktop and mobile install controls are present and uniquely identified", 
 
 test("ordered bootstrap only loads JavaScript files that exist", () => {
     const html = read("client/index.html");
-    const block = html.match(/const scripts = \[([\\s\\S]*?)\];/);
+    const block = html.match(/const scripts = \[([\s\S]*?)\];/);
     assert.ok(block, "ordered script list must exist");
     const scripts = [...block[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
     for (const script of scripts) {
