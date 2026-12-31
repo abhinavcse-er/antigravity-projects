@@ -60,6 +60,10 @@
     }
     </script>
 
+    <!-- Warm up external connections used during app startup. -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://mehfil-backend-ing6.onrender.com" crossorigin>
+
     <!-- FONTS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -759,15 +763,15 @@
     </div>
 
     <!-- SOCKET.IO CLIENT SCRIPT -->
-    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 
     <!-- PROJECT SCRIPTS -->
-    <script src="js/api.js"></script>
-    <script src="js/socket.js"></script>
-    <script src="js/player.js"></script>
-    <script src="js/visualizer.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/pwa.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/socket.js"></script>
+    <script defer src="js/player.js"></script>
+    <script defer src="js/visualizer.js"></script>
+    <script defer src="js/app.js"></script>
+    <script defer src="js/pwa.js"></script>
 
 </body>
 </html>
