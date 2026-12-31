@@ -47,6 +47,8 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add mehfil/package-lock.json
             git commit -m "chore(mehfil): update vulnerable transitive dependencies"
+            git fetch origin "$HEAD_REF"
+            git rebase FETCH_HEAD
             git push origin "HEAD:$HEAD_REF"
           fi
 
