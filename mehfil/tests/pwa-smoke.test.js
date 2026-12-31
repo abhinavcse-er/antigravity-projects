@@ -89,6 +89,17 @@ test("desktop and mobile install controls are present and uniquely identified", 
     assert.ok(html.includes('"js/pwa.js"'), "PWA script must remain in the ordered dynamic bootstrap");
 });
 
+test("ordered bootstrap only loads JavaScript files that exist", () => {
+    const html = read("client/index.html");
+    const block = html.match(/const scripts = \[([\s\S]*?)\];/);
+    assert.ok(block, "ordered script list must exist");
+    const scripts = [...block[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+    for (const script of scripts) {
+        const localPath = path.join(clientRoot, script.split("?")[0]);
+        assert.ok(fs.existsSync(localPath), "Missing bootstrap script: " + script);
+    }
+});
+
 test("local HTML script, stylesheet and icon references resolve", () => {
     const html = read("client/index.html");
     const references = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
