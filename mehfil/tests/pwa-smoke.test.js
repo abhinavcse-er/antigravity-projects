@@ -152,3 +152,11 @@ test("Socket.IO starts with polling and upgrades to WebSocket after connection",
     assert.match(socket, /setTimeout\(\(\) => controller\.abort\(\), 60000\)/);
     assert.match(socket, /reconnection: true/);
 });
+
+
+test("MEHFIL CI applies compatible npm security updates before the final audit", () => {
+    const workflow = read(".github/workflows/mehfil-qa.yml");
+    assert.match(workflow, /npm audit fix/);
+    assert.match(workflow, /npm ci/);
+    assert.match(workflow, /npm audit/);
+});
