@@ -29,7 +29,7 @@ const MehfilSocket = (function () {
 
         heartbeatInFlight = true;
         const controller = new AbortController();
-        const timeoutId = window.setTimeout(() => controller.abort(), 9000);
+        const timeoutId = window.setTimeout(() => controller.abort(), 60000);
 
         try {
             const response = await fetch(API_URL + "/presence/heartbeat", {
@@ -96,12 +96,12 @@ const MehfilSocket = (function () {
         socket = window.io(BACKEND_URL, {
             auth: { userId: getClientId() },
             query: { mood: currentMood },
-            transports: ["websocket", "polling"],
+            transports: ["polling", "websocket"],
             reconnection: true,
             reconnectionAttempts: Infinity,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 10000,
-            timeout: 20000
+            timeout: 60000
         });
 
         socket.on("connect", () => {
@@ -120,7 +120,7 @@ const MehfilSocket = (function () {
             isConnected = false;
             const liveBadge = document.querySelector(".header-live");
             if (liveBadge) liveBadge.title = "Live audience is temporarily unavailable; reconnecting";
-            console.error("[SOCKET] Connection failed:", error.message);
+            console.warn("[SOCKET] Connection attempt failed; Socket.IO will retry:", error.message);
         });
 
         socket.on("presence:welcome", (data) => {
