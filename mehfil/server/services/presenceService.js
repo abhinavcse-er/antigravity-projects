@@ -6,7 +6,7 @@ const NICKNAMES = [
 ];
 
 const AVATARS = ['🎶', '🥀', '☕', '🌧️', '✨', '🎸', '📻', '🌙', '🎧', '🚗'];
-const HEARTBEAT_TTL_MS = 70000;
+const HEARTBEAT_TTL_MS = 36000;
 
 const VALID_MOODS = new Set([
   'love', 'dard', 'sukoon', 'safar', 'happy', 'late-night'
