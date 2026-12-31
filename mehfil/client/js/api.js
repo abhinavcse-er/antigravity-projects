@@ -148,9 +148,7 @@ const MehfilAPI = (function () {
                 }
                 throw error;
             } finally {
-                if (cacheKey && IN_FLIGHT.get(cacheKey) === requestPromise) {
-                    IN_FLIGHT.delete(cacheKey);
-                }
+                if (cacheKey) IN_FLIGHT.delete(cacheKey);
             }
         })();
 
