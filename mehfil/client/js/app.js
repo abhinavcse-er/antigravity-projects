@@ -31,6 +31,13 @@
 
     // Helper: Select element
     const $ = (id) => document.getElementById(id);
+
+    // A song stays visible only while at least one of its YouTube sources
+    // has not already failed in this browser session/profile.
+    function hasUsableSource(song) {
+        const ids = [song?.youtubeId, song?.backupId].filter(Boolean).map(String);
+        return ids.length > 0 && ids.some(id => !state.unavailableVideoIds.has(id));
+    }
     let moodLoadVersion = 0;
     let personalRadioRequestVersion = 0;
     let activePlaylistId = null;
@@ -216,7 +223,7 @@
                 const songs = await MehfilAPI.getSongs({ search: normalizedQuery, mood: "all", limit: 8 });
                 const currentQuery = input.value.trim().replace(/\s+/g, " ");
                 if (version !== requestVersion || currentQuery !== normalizedQuery) return;
-                renderSuggestions(Array.isArray(songs) ? songs.slice(0, 8) : []);
+                renderSuggestions(Array.isArray(songs) ? songs.filter(hasUsableSource).slice(0, 8) : []);
             } catch (error) {
                 if (version !== requestVersion) return;
                 console.error("[MEHFIL] Suggestions failed:", error);
@@ -330,8 +337,7 @@
             const songs = await MehfilAPI.getSongs({ mood });
             if (requestVersion !== moodLoadVersion || state.currentMood !== mood) return;
             const playableCandidates = (Array.isArray(songs) ? songs : []).filter(song => {
-                const ids = [song.youtubeId, song.backupId].filter(Boolean);
-                return ids.length && ids.some(id => !state.unavailableVideoIds.has(String(id)));
+                return hasUsableSource(song);
             });
             if (playableCandidates.length) {
                 state.songs = playableCandidates;
@@ -362,8 +368,7 @@
             });
             if (requestVersion !== personalRadioRequestVersion || requestedMood !== state.currentMood) return;
             const songs = (Array.isArray(result?.songs) ? result.songs : []).filter(song => {
-                const ids = [song.youtubeId, song.backupId].filter(Boolean);
-                return ids.length && ids.some(id => !state.unavailableVideoIds.has(String(id)));
+                return hasUsableSource(song);
             });
 
             if (!songs.length) {
@@ -457,7 +462,7 @@
     }
 
     function playSong(song, autoPlay = true, seekSeconds = 0) {
-        if (!song) return;
+        if (!song || !hasUsableSource(song)) return;
 
         // Align the active queue for tracks started from Search, Explore,
         // Favorites and Recently Played as well as mood-library controls.
@@ -528,7 +533,7 @@
         if (!listEl) return;
         listEl.innerHTML = "";
 
-        state.recentSongs.forEach(song => {
+        state.recentSongs.filter(hasUsableSource).forEach(song => {
             const btn = document.createElement("button");
             btn.className = "recent-song";
             btn.type = "button";
@@ -696,7 +701,10 @@
             playSongAtIndex(state.currentIndex, true);
         } else {
             state.currentSong = null;
-            window.showMehfilToast("No playable songs left in this mood. Try another mood or Search.");
+            if ($("songTitle")) $("songTitle").textContent = "";
+            if ($("songArtist")) $("songArtist").textContent = "";
+            if ($("bottomSong")) $("bottomSong").textContent = "";
+            if ($("bottomArtist")) $("bottomArtist").textContent = "";
         }
     };
 
@@ -1466,7 +1474,7 @@
         if (!listEl) return;
         listEl.innerHTML = "";
 
-        (playlist.songs || []).forEach((song, index) => {
+        (playlist.songs || []).filter(hasUsableSource).forEach((song, index) => {
             const row = createLibrarySongRow(song, {
                 playLabel: "Play song",
                 onPlay: () => playPlaylistTrack(playlist.songs, index),
@@ -1571,7 +1579,7 @@
             listEl.innerHTML = '<p class="library-recent-empty">Songs you play will appear here.</p>';
             return;
         }
-        state.recentSongs.forEach(song => {
+        state.recentSongs.filter(hasUsableSource).forEach(song => {
             listEl.appendChild(createLibrarySongRow(song, {
                 onPlay: () => {
                     closeModal();
@@ -1602,10 +1610,8 @@
 
             const matches = (Array.isArray(musicLibraryCatalog) ? musicLibraryCatalog : [])
                 .filter(song => {
-                    const ids = [song.youtubeId, song.backupId].filter(Boolean);
-                    const playable = ids.some(id => !state.unavailableVideoIds.has(String(id)));
                     const text = [song.title, song.artist, song.album].join(" ").toLowerCase();
-                    return playable && text.includes(normalized);
+                    return hasUsableSource(song) && text.includes(normalized);
                 })
                 .slice(0, 15);
 
@@ -1770,7 +1776,7 @@
         listEl.innerHTML = "<div style='text-align:center; padding:20px; color:var(--muted);'>Loading your loved songs...</div>";
 
         try {
-            const favs = await MehfilAPI.getFavorites();
+            const favs = (await MehfilAPI.getFavorites()).filter(hasUsableSource);
             listEl.innerHTML = "";
             if (!favs.length) {
                 listEl.innerHTML = "<div style='text-align:center; padding:20px; color:var(--muted);'>No favorite songs saved yet. Tap the heart ❤️ on any track!</div>";
