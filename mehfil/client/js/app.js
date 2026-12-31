@@ -346,7 +346,7 @@
             } else {
                 state.songs = [];
                 state.currentIndex = 0;
-                window.showMehfilToast("No known playable tracks in this mood yet. Try Search or another mood.");
+                // Leave the empty mood list clean; do not show a non-song placeholder.
             }
         } catch (err) {
             console.error("[MEHFIL] Error loading mood songs:", err);
@@ -375,7 +375,7 @@
                 if (silent && state.songs.length) {
                     playSongAtIndex((state.currentIndex + 1) % state.songs.length, true);
                 } else if (!silent) {
-                    window.showMehfilToast("No playable recommendations yet. Try another mood or Search.");
+                    // No verified recommendations: keep the radio list empty.
                 }
                 return;
             }
@@ -696,7 +696,7 @@
         renderRecentList();
         renderLibraryRecent();
 
-        window.showMehfilToast("Skipping unavailable track: " + (song?.title || "Unknown song"));
+        // Failed tracks are removed silently from every visible list.
         if (state.songs.length) {
             playSongAtIndex(state.currentIndex, true);
         } else {
@@ -1474,10 +1474,11 @@
         if (!listEl) return;
         listEl.innerHTML = "";
 
-        (playlist.songs || []).filter(hasUsableSource).forEach((song, index) => {
+        const playableSongs = (playlist.songs || []).filter(hasUsableSource);
+        playableSongs.forEach((song, index) => {
             const row = createLibrarySongRow(song, {
                 playLabel: "Play song",
-                onPlay: () => playPlaylistTrack(playlist.songs, index),
+                onPlay: () => playPlaylistTrack(playableSongs, index),
                 extraClass: "playlist-song-row"
             });
             const remove = document.createElement("button");
@@ -1548,18 +1549,12 @@
     function playPlaylistTrack(playlistSongs, selectedIndex) {
         const playable = (Array.isArray(playlistSongs) ? playlistSongs : []).filter(song => {
             const ids = [song.youtubeId, song.backupId].filter(Boolean);
-            return ids.length && ids.some(id => !state.unavailableVideoIds.has(String(id)));
+            return hasUsableSource(song);
         });
-        if (!playable.length) {
-            window.showMehfilToast("This playlist has no playable tracks yet.");
-            return;
-        }
+        if (!playable.length) return;
         const selectedSong = playlistSongs[selectedIndex];
         const startIndex = playable.findIndex(song => String(song.id) === String(selectedSong?.id));
-        if (startIndex < 0) {
-            window.showMehfilToast("This track is currently unavailable.");
-            return;
-        }
+        if (startIndex < 0) return;
 
         state.isPersonalRadio = false;
         state.isRadioSyncMode = false;
