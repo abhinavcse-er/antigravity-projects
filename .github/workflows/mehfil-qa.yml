@@ -60,10 +60,6 @@ jobs:
         run: npm audit
         working-directory: mehfil
 
-      - name: Install browser
-        run: npx playwright install --with-deps chromium
-        working-directory: mehfil
-
-      - name: Check responsive layouts and room interactions
+      - name: Check desktop and mobile responsive layouts
         run: npm run test:responsive
         working-directory: mehfil
