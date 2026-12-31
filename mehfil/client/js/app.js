@@ -88,6 +88,7 @@
         attachMoodListeners();
         attachQuickSongSearch();
         attachPlayerControls();
+        attachMobileMenu();
         attachNavigationModals();
         attachKeyboardShortcuts();
         attachQuickReactions();
@@ -834,6 +835,34 @@
     /* =====================================================
        MODALS: EXPLORE, REQUESTS, COMMUNITY, ABOUT, FAVORITES
     ===================================================== */
+    function attachMobileMenu() {
+        const menuButton = $("menuButton");
+        const mobileMenu = $("mobileMenu");
+        const closeButton = $("closeMenu");
+        if (!menuButton || !mobileMenu) return;
+
+        menuButton.setAttribute("aria-expanded", "false");
+        const closeMobileMenu = () => {
+            mobileMenu.classList.remove("open");
+            menuButton.setAttribute("aria-expanded", "false");
+        };
+
+        menuButton.addEventListener("click", () => {
+            const isOpen = mobileMenu.classList.toggle("open");
+            menuButton.setAttribute("aria-expanded", String(isOpen));
+        });
+        closeButton?.addEventListener("click", closeMobileMenu);
+        mobileMenu.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", closeMobileMenu);
+        });
+        mobileMenu.addEventListener("click", event => {
+            if (event.target === mobileMenu) closeMobileMenu();
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") closeMobileMenu();
+        });
+    }
+
     function attachNavigationModals() {
         // Nav Links
         document.querySelectorAll("a[href='#explore']").forEach(el => el.addEventListener("click", (e) => { e.preventDefault(); openModal("exploreModal"); loadExploreSongs(); }));
@@ -971,33 +1000,7 @@
             });
         }
 
-        // Mobile Menu toggle
-        const menuBtn = $("menuButton");
-        const mobileMenu = $("mobileMenu");
-        const closeMenu = $("closeMenu");
-        if (menuBtn && mobileMenu) {
-            menuBtn.setAttribute("aria-expanded", "false");
-            const closeMobileMenu = () => {
-                mobileMenu.classList.remove("open");
-                menuBtn.setAttribute("aria-expanded", "false");
-            };
 
-            menuBtn.addEventListener("click", () => {
-                const isOpen = mobileMenu.classList.toggle("open");
-                menuBtn.setAttribute("aria-expanded", String(isOpen));
-            });
-
-            if (closeMenu) closeMenu.addEventListener("click", closeMobileMenu);
-            mobileMenu.querySelectorAll("a").forEach(link => {
-                link.addEventListener("click", closeMobileMenu);
-            });
-            mobileMenu.addEventListener("click", event => {
-                if (event.target === mobileMenu) closeMobileMenu();
-            });
-            document.addEventListener("keydown", event => {
-                if (event.key === "Escape") closeMobileMenu();
-            });
-        }
     }
 
     function openModal(id) {

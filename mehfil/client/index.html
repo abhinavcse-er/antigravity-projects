@@ -758,16 +758,38 @@
         </button>
     </div>
 
-    <!-- SOCKET.IO CLIENT SCRIPT -->
-    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+    <!-- SOCKET.IO CLIENT SCRIPT AND ORDERED APP BOOTSTRAP -->
+    <script>
+        (() => {
+            const socketHost = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+                ? window.location.origin
+                : "https://mehfil-backend-ing6.onrender.com";
+            const socketScript = document.createElement("script");
+            socketScript.src = socketHost + "/socket.io/socket.io.js";
+            socketScript.onload = () => {
+                const scripts = [
+                    "js/api.js",
+                    "js/socket.js?v=6",
+                    "js/player.js",
+                    "js/visualizer.js",
+                    "js/app.js?v=5",
+                    "js/rooms.js?v=5",
+                    "js/pwa.js"
+                ];
+                const loadNext = index => {
+                    if (index >= scripts.length) return;
+                    const script = document.createElement("script");
+                    script.src = scripts[index];
+                    script.onload = () => loadNext(index + 1);
+                    script.onerror = () => console.error("MEHFIL failed to load:", scripts[index]);
+                    document.body.appendChild(script);
+                };
+                loadNext(0);
+            };
+            socketScript.onerror = () => console.error("MEHFIL Socket.IO client failed to load.");
+            document.head.appendChild(socketScript);
+        })();
+    </script>
 
-    <!-- PROJECT SCRIPTS -->
-    <script src="js/api.js"></script>
-    <script src="js/socket.js"></script>
-    <script src="js/player.js"></script>
-    <script src="js/visualizer.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/pwa.js"></script>
-
-</body>
+    </body>
 </html>

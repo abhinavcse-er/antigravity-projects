@@ -86,7 +86,7 @@ test("desktop and mobile install controls are present and uniquely identified", 
     assert.match(html, /class="pwa-header-install" data-pwa-install hidden/);
     assert.match(html, /id="installAppButton" data-pwa-install hidden/);
     assert.match(html, /href="\/manifest\.webmanifest"/);
-    assert.match(html, /src="js\/pwa\.js"/);
+    assert.ok(html.includes('"js/pwa.js"'), "PWA script must remain in the ordered dynamic bootstrap");
 });
 
 test("local HTML script, stylesheet and icon references resolve", () => {
