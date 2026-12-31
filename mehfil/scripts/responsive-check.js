@@ -73,6 +73,7 @@ async function main() {
       if (width > 900) assert(layout.sidebar.left >= layout.center.right - 1, 'Sidebar wraps at ' + width);
       if (width === 390) {
         await page.locator('#menuButton').click();
+        await page.locator('#mobileMenu.open').waitFor({ state: 'visible' });
         await page.locator('#radioModeMenu').waitFor({ state: 'visible' });
         await page.locator('#radioModeMenu').click();
         assert.equal(await page.locator('#radioModeMenu').getAttribute('aria-pressed'), 'true');
