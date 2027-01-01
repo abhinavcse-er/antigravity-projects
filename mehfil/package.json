@@ -5,9 +5,10 @@
   "main": "server/index.js",
   "type": "commonjs",
   "scripts": {
+    "build": "node scripts/build-client.js",
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "test": "node --test",
+    "test": "npm run build && node --test",
     "test:responsive": "node --test --test-name-pattern=\"desktop|mobile\" tests/pwa-smoke.test.js"
   },
   "keywords": [
