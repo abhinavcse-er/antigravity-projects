@@ -89,7 +89,7 @@
     const registerServiceWorker = async () => {
         if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
         try {
-            const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+            const registration = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
             console.info("[MEHFIL PWA] Service worker ready:", registration.scope);
         } catch (error) {
             console.warn("[MEHFIL PWA] Service worker registration failed:", error);
