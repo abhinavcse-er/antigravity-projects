@@ -7,7 +7,6 @@
 const CACHE_NAME = "mehfil-shell-v3";
 const APP_SHELL = [
     "./",
-    "./",
     "./index.html",
     "./manifest.webmanifest",
     "./css/style.css",
