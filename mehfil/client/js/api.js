@@ -236,3 +236,6 @@ const MehfilAPI = (function () {
         )
     };
 })();
+
+// Expose the API client for modules loaded through the browser global scope.
+window.MehfilAPI = MehfilAPI;
