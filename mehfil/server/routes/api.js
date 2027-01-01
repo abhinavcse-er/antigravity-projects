@@ -47,6 +47,19 @@ const heartbeatLimiter = createRateLimiter({ windowMs: 60000, max: 6, ipMultipli
 const validMoods = new Set(['love', 'dard', 'sukoon', 'safar', 'happy', 'late-night']);
 const validClientId = value => /^[a-zA-Z0-9_-]{6,100}$/.test(String(value || ''));
 
+// Render is configured to probe GET /api/health/ready. Keep this endpoint
+// local, fast, and dependency-focused so a ready process can receive traffic.
+router.get('/health/ready', (_req, res) => {
+  try {
+    // A tiny read confirms the database has initialized and can serve requests.
+    db.getSongs({ limit: 1 });
+    return res.status(200).json({ status: 'ready', service: 'mehfil-backend' });
+  } catch (error) {
+    console.error('[HEALTH] Readiness check failed:', error.message);
+    return res.status(503).json({ status: 'not_ready' });
+  }
+});
+
 
 function schedulePresenceBroadcast(io) {
   if (!io || presenceBroadcastTimer) return;
