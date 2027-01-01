@@ -4,7 +4,11 @@ const config = {
   port: process.env.PORT || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
   youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  corsOrigin: (() => {
+    const configured = process.env.CORS_ORIGIN || '*';
+    if (configured.trim() === '*') return '*';
+    return configured.split(',').map(origin => origin.trim()).filter(Boolean);
+  })(),
   moods: {
     love: {
       id: 'love',
