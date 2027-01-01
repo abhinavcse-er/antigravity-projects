@@ -100,6 +100,19 @@ test("ordered bootstrap only loads JavaScript files that exist", () => {
     }
 });
 
+test("offline-safe bootstrap uses the local Socket.IO bundle and never blocks app startup", () => {
+    const html = read("client/index.html");
+    const serviceWorker = read("client/sw.js");
+    const block = html.match(/const scripts = \\[([\\s\\S]*?)\\];/);
+    assert.ok(block, "ordered script list must exist");
+    assert.match(block[1], /"js\\/vendor\\/socket\\.io\\.min\\.js"/);
+    assert.doesNotMatch(html, /mehfil-backend-ing6\\.onrender\\.com\\/socket\\.io\\/socket\\.io\\.js/);
+    assert.match(html, /script\\.onerror = \\(\\) => \\{[\\s\\S]*?loadNext\\(index \\+ 1\\)/);
+    assert.match(serviceWorker, /"\\/js\\/vendor\\/socket\\.io\\.min\\.js"/);
+    assert.match(serviceWorker, /mehfil-shell-v3/);
+    assert.ok(fs.existsSync(path.join(clientRoot, "js/vendor/socket.io.min.js")), "build must create the local Socket.IO bundle");
+  });
+
 test("local HTML script, stylesheet and icon references resolve", () => {
     const html = read("client/index.html");
     const references = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
