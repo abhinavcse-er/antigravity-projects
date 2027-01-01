@@ -100,6 +100,22 @@ test("ordered bootstrap only loads JavaScript files that exist", () => {
     }
 });
 
+test("offline-safe bootstrap uses the local Socket.IO bundle and never blocks app startup", () => {
+    const html = read("client/index.html");
+    const serviceWorker = read("client/sw.js");
+    const scriptsStart = html.indexOf("const scripts = [");
+    const scriptsEnd = html.indexOf("];", scriptsStart);
+    assert.ok(scriptsStart >= 0 && scriptsEnd > scriptsStart, "ordered script list must exist");
+
+    const scriptsBlock = html.slice(scriptsStart, scriptsEnd);
+    assert.ok(scriptsBlock.includes('"js/vendor/socket.io.min.js"'), "Socket.IO client must be hosted locally");
+    assert.ok(!html.includes("mehfil-backend-ing6.onrender.com/socket.io/socket.io.js"), "bootstrap must not fetch the client bundle from Render");
+    assert.ok(html.includes("script.onerror = () => {") && html.includes("loadNext(index + 1);"), "failed optional scripts must not stop later app scripts");
+    assert.ok(serviceWorker.includes('"/js/vendor/socket.io.min.js"'), "offline app shell must cache the local Socket.IO client");
+    assert.ok(serviceWorker.includes("mehfil-shell-v3"), "app shell cache must be versioned after adding the vendor asset");
+    assert.ok(fs.existsSync(path.join(clientRoot, "js/vendor/socket.io.min.js")), "build must create the local Socket.IO bundle");
+});
+
 test("local HTML script, stylesheet and icon references resolve", () => {
     const html = read("client/index.html");
     const references = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
