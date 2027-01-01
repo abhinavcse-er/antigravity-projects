@@ -3,11 +3,22 @@
 // Server-only Supabase REST adapter. Uses Node's built-in fetch.
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const SERVICE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-const configured = Boolean(SUPABASE_URL && SERVICE_KEY);
+const hasSupabaseCredentials = Boolean(SUPABASE_URL && SERVICE_KEY);
+const requestedProvider = String(process.env.COMMUNITY_STORAGE_PROVIDER || '').trim().toLowerCase();
+const provider = requestedProvider || (hasSupabaseCredentials ? 'supabase' : 'sqlite');
 
-if (Boolean(SUPABASE_URL) !== Boolean(SERVICE_KEY)) {
-  throw new Error('[SUPABASE] Set both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or leave both unset.');
+if (!['sqlite', 'supabase'].includes(provider)) {
+  throw new Error('[COMMUNITY] COMMUNITY_STORAGE_PROVIDER must be either "sqlite" or "supabase".');
 }
+if (provider === 'supabase' && Boolean(SUPABASE_URL) !== Boolean(SERVICE_KEY)) {
+  throw new Error('[SUPABASE] Set both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or select SQLite storage.');
+}
+if (provider === 'supabase' && !hasSupabaseCredentials) {
+  throw new Error('[SUPABASE] Supabase community storage requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+}
+
+const configured = provider === 'supabase';
+console.info('[COMMUNITY] Storage provider:', provider);
 
 function toApiMessage(row) {
   if (!row) return null;
