@@ -70,8 +70,9 @@
         }, 3000);
     };
 
-    // Initialize Application
-    document.addEventListener("DOMContentLoaded", async () => {
+    // Initialize Application. Scripts are loaded dynamically, so DOMContentLoaded
+    // may already have fired before this file finishes loading.
+    const initializeApplication = async () => {
         console.log("[MEHFIL] Initializing client application...");
 
         // Start particle visualizer
@@ -98,7 +99,13 @@
 
         // Load initial mood songs and play
         await switchMood("love", false);
-    });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initializeApplication, { once: true });
+    } else {
+        void initializeApplication();
+    }
 
     /* =====================================================
        MOOD SWITCHING
