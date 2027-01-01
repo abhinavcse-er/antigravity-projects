@@ -53,9 +53,9 @@ self.addEventListener("fetch", event => {
 
     // Never serve API, serverless, or Socket.IO responses from the app-shell cache.
     if (
-        url.pathname.startsWith("./api/") ||
-        url.pathname.startsWith("./.netlify/") ||
-        url.pathname.startsWith("./socket.io/")
+        url.pathname.startsWith("/api/") ||
+        url.pathname.startsWith("/.netlify/") ||
+        url.pathname.startsWith("/socket.io/")
     ) return;
 
     event.respondWith((async () => {
