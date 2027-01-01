@@ -6,21 +6,22 @@
 
 const CACHE_NAME = "mehfil-shell-v3";
 const APP_SHELL = [
-    "/",
-    "/index.html",
-    "/manifest.webmanifest",
-    "/css/style.css",
-    "/css/modals.css",
-    "/js/vendor/socket.io.min.js",
-    "/js/api.js",
-    "/js/socket.js",
-    "/js/player.js",
-    "/js/visualizer.js",
-    "/js/app.js",
-    "/js/pwa.js",
-    "/icons/icon-192.png",
-    "/icons/icon-512.png",
-    "/icons/apple-touch-icon.png"
+    "./",
+    "./",
+    "./index.html",
+    "./manifest.webmanifest",
+    "./css/style.css",
+    "./css/modals.css",
+    "./js/vendor/socket.io.min.js",
+    "./js/api.js",
+    "./js/socket.js",
+    "./js/player.js",
+    "./js/visualizer.js",
+    "./js/app.js",
+    "./js/pwa.js",
+    "./icons/icon-192.png",
+    "./icons/icon-512.png",
+    "./icons/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", event => {
@@ -52,9 +53,9 @@ self.addEventListener("fetch", event => {
 
     // Never serve API, serverless, or Socket.IO responses from the app-shell cache.
     if (
-        url.pathname.startsWith("/api/") ||
-        url.pathname.startsWith("/.netlify/") ||
-        url.pathname.startsWith("/socket.io/")
+        url.pathname.startsWith("./api/") ||
+        url.pathname.startsWith("./.netlify/") ||
+        url.pathname.startsWith("./socket.io/")
     ) return;
 
     event.respondWith((async () => {
@@ -85,7 +86,7 @@ self.addEventListener("fetch", event => {
                     if (cached) return cached;
 
                     if (request.mode === "navigate") {
-                        const appShell = await cache.match("/index.html");
+                        const appShell = await cache.match("./index.html");
                         if (appShell) return appShell;
                     }
                 } catch (cacheError) {
