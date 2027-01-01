@@ -758,35 +758,34 @@
         </button>
     </div>
 
-    <!-- SOCKET.IO CLIENT SCRIPT AND ORDERED APP BOOTSTRAP -->
+    <!-- Load the local Socket.IO client first, but never block the app if realtime is unavailable. -->
     <script>
         (() => {
-            const socketHost = ["localhost", "127.0.0.1"].includes(window.location.hostname)
-                ? window.location.origin
-                : "https://mehfil-backend-ing6.onrender.com";
-            const socketScript = document.createElement("script");
-            socketScript.src = socketHost + "/socket.io/socket.io.js";
-            socketScript.onload = () => {
-                const scripts = [
-                    "js/api.js",
-                    "js/socket.js?v=6",
-                    "js/player.js",
-                    "js/visualizer.js",
-                    "js/app.js?v=5",
-                    "js/pwa.js"
-                ];
-                const loadNext = index => {
-                    if (index >= scripts.length) return;
-                    const script = document.createElement("script");
-                    script.src = scripts[index];
-                    script.onload = () => loadNext(index + 1);
-                    script.onerror = () => console.error("MEHFIL failed to load:", scripts[index]);
-                    document.body.appendChild(script);
+            const scripts = [
+                "js/vendor/socket.io.min.js",
+                "js/api.js",
+                "js/socket.js?v=7",
+                "js/player.js",
+                "js/visualizer.js",
+                "js/app.js?v=6",
+                "js/pwa.js"
+            ];
+
+            const loadNext = index => {
+                if (index >= scripts.length) return;
+
+                const source = scripts[index];
+                const script = document.createElement("script");
+                script.src = source;
+                script.onload = () => loadNext(index + 1);
+                script.onerror = () => {
+                    console.warn("[MEHFIL] Optional app asset unavailable; continuing startup:", source);
+                    loadNext(index + 1);
                 };
-                loadNext(0);
+                document.body.appendChild(script);
             };
-            socketScript.onerror = () => console.error("MEHFIL Socket.IO client failed to load.");
-            document.head.appendChild(socketScript);
+
+            loadNext(0);
         })();
     </script>
 
